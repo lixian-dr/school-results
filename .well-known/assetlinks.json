@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.innovistaprime.results",
+        "sha256_cert_fingerprints": ["8F:E2:C8:5D:61:D3:01:B2:92:76:F5:22:45:CC:59:48:3B:1F:5E:9C:8B:5F:76:03:FA:5E:2A:0A:EA:F8:C3:C8"]
+      }
+    }]
