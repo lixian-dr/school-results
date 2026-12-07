@@ -1,5 +1,7 @@
 # School Results System — by Innovista Prime
 
+**Live app:** https://school-results-system-drab.vercel.app
+
 Results processing for Tanzanian secondary schools (works like the SARPS Excel workbook):
 students, marks, grades, best-7 points, NECTA divisions, positions, subject GPA and ranking,
 general results, summaries, best/poor students, best & last 10, subject best/last 10,
@@ -48,7 +50,7 @@ srs_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
   -- RLS: own rows only; trigger keeps the newest 30 per account
 ```
 
-**One-time setting:** Supabase → project `lab-ledgers` → Authentication → URL Configuration → Redirect URLs → add `https://<your-vercel-address>/**`, so password-reset and confirmation emails open this app.
+**One-time setting:** Supabase → project `lab-ledgers` → Authentication → URL Configuration → Redirect URLs → add `https://school-results-system-drab.vercel.app/**`, so password-reset and confirmation emails open this app.
 
 A free Supabase project pauses after about a week without use. If the app keeps saying "Not saved online", open supabase.com and click **Restore** on the project; nothing is lost.
 
