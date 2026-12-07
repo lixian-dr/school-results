@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Results System</title>
+<meta name="description" content="School Results System by Innovista Prime — marks, grades, divisions, positions, report cards and analysis for Tanzanian secondary schools.">
+<meta name="theme-color" content="#1D3557">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Results">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, official — a school's results office.
+   IDEA: the NECTA-style results sheet and the parent's report slip, stamped by the school.
+   PICTURE: the live results sheet itself — division bars and subject ranking on the first screen.
+   COLOUR and TYPE: Innovista Prime deep blue #1D3557, charcoal, light grey; stamp red as the one accent; Montserrat heads, Lato text.
+   LAYOUT: side register of sections, wide work area; stacks to a top strip on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d1524);--paper:light-dark(#fff,#15203a);--ink:light-dark(#212121,#e8ecf4);--muted:light-dark(#5f6670,#9fabc2);--line:light-dark(#E5E5E5,#28344f);--brand:light-dark(#1D3557,#a9c3ef);--bar:#1D3557;--brandInk:light-dark(#fff,#0c1222);--soft:light-dark(#e8eefb,#1b2541);--accent:light-dark(#c8102e,#ff6f83);--ok:light-dark(#1f6f43,#6fd39c);--warn:light-dark(#9a5b00,#f3b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Lato,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,3vw,34px);font-weight:700}h2{font-size:22px;font-weight:700}h3{font-size:17px;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:16px;min-height:40px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}.btn.pri{background:var(--brand);color:var(--brandInk);border-color:var(--brand)}.btn.red{color:var(--accent)}.btn.sm{min-height:32px;padding:4px 10px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted)}.small{font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;gap:14px;align-items:center;padding:10px max(2vw,14px);background:var(--bar);color:#fff;min-height:62px}
+#menuBtn{display:none;flex:none;width:44px;height:44px;border-radius:9px;border:1px solid #ffffff55;background:transparent;color:#fff;font-size:22px;cursor:pointer}
+.top .by{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#ffffff22;font:600 11px Montserrat,sans-serif;letter-spacing:.02em;vertical-align:2px}
+.seal{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font:800 12px Montserrat,sans-serif;letter-spacing:.02em}
+.top .sch{font:700 16px Montserrat,sans-serif;line-height:1.15}.top .sub{font-size:13px;opacity:.8}
+.top select{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 40%,transparent);max-width:280px}
+.top select option{color:#212121;background:#fff}
+#save{font:600 12.5px Lato,sans-serif;white-space:nowrap;color:#fff;background:#ffffff1f;border:1px solid #ffffff40;border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer}
+#save::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#cfd8e6;margin-right:7px;vertical-align:1px}
+#save[data-st=ok]::before{background:#5fd38d}#save[data-st=saving]::before{background:#f3c14b}#save[data-st=offline]::before{background:#9aa6b8}#save[data-st=error]::before,#save[data-st=login]::before{background:#ff6b7d}
+#save[data-st=login]{background:#c8102e;border-color:#c8102e}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 62px)}
+nav.side{border-right:1px solid var(--line);background:var(--paper);padding:14px 10px;position:sticky;top:62px;align-self:start;height:calc(100vh - 62px);overflow:auto}
+nav.side a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none;font-weight:500}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:var(--brand);color:var(--brandInk)}
+nav.side .n{font:700 12px Montserrat,sans-serif;width:20px;text-align:center;opacity:.6}
+nav.side hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+nav.side .foot{margin:16px 8px 4px;font-size:12px;color:var(--muted);line-height:1.4}nav.side .foot b{display:block;color:var(--ink);font:700 13px Montserrat,sans-serif}
+#scrim{display:none}
+main{padding:clamp(16px,2.4vw,32px);max-width:1400px;width:100%}
+.banner{padding:10px 14px;border-radius:8px;background:var(--soft);margin-bottom:16px;font-size:14px}
+.banner.warn{background:color-mix(in srgb,var(--warn) 15%,var(--paper));}
+@media(max-width:860px){#menuBtn{display:grid;place-items:center}.top{flex-wrap:wrap;gap:10px}.top .seal{display:none}.top select{order:5;flex:1 1 100%;max-width:none}#save{order:4;margin-left:auto}.shell{grid-template-columns:1fr}
+nav.side{position:fixed;top:0;left:0;bottom:0;z-index:40;width:min(290px,84vw);height:100%;transform:translateX(-102%);transition:transform .2s ease;box-shadow:4px 0 24px #0003;padding-top:18px}
+body.nav-open nav.side{transform:none}body.nav-open #scrim{display:block;position:fixed;inset:0;background:#0006;z-index:35}}
+</style>
+<header class="top">
+  <button id="menuBtn" aria-label="Open menu" aria-controls="nav" aria-expanded="false">☰</button>
+  <div class="seal" id="seal">SR</div>
+  <div class="grow"><div class="sch" id="schName">School Results System</div><div class="sub"><span id="schSub">School Results System</span><span class="by">by Innovista Prime</span></div></div>
+  <select id="examSel" aria-label="Current exam"></select>
+  <button id="save" type="button">Loading…</button>
+</header>
+<div class="shell">
+<nav class="side" id="nav">
+  <a href="#home" data-v="home"><span class="n">◎</span>Overview</a>
+  <hr>
+  <a href="#school" data-v="school"><span class="n">1</span>School &amp; grading</a>
+  <a href="#exam" data-v="exam"><span class="n">2</span>Exam setup</a>
+  <a href="#students" data-v="students"><span class="n">3</span>Students</a>
+  <a href="#marks" data-v="marks"><span class="n">4</span>Enter marks</a>
+  <a href="#behaviour" data-v="behaviour"><span class="n">5</span>Behaviour &amp; notes</a>
+  <hr>
+  <a href="#results" data-v="results"><span class="n">6</span>Results</a>
+  <a href="#reports" data-v="reports"><span class="n">7</span>Reports &amp; printing</a>
+  <a href="#checks" data-v="checks"><span class="n">!</span>Checks</a>
+  <a href="#data" data-v="data"><span class="n">⇅</span>Import, backup &amp; restore</a>
+  <div class="foot"><b>School Results System</b>by Innovista Prime<br><span id="verTxt">Version 2.0</span></div>
+</nav>
+<div id="scrim"></div>
+<main id="main"><div class="card">Loading the results system…</div></main>
+</div>
+
+<style>
+/* view parts */
+.head{display:flex;gap:14px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font:750 clamp(26px,3vw,34px)/1.1 Montserrat,sans-serif}.tile span{color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.bars{display:grid;gap:8px}.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:20px;background:var(--soft);border-radius:5px;overflow:hidden;display:flex}.bar .tr i{display:block;height:100%}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:14px;font-size:13px;color:var(--muted);margin:8px 0 12px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cM{background:var(--brand)}.cF{background:var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+.form label,.fld{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:500}
+.form label input,.form label select,.form label textarea{color:var(--ink)}
+.sec{margin-bottom:18px}.sec>h3{margin-bottom:12px}
+table.t{border-collapse:collapse;width:100%;background:var(--paper);font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+table.t th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft);position:sticky;top:0;z-index:1}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t input,table.t select{min-height:34px;padding:4px 7px;font-size:15px;width:100%}
+table.t input.mk{width:62px;text-align:right}
+table.t input.bad{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+.wrapT{max-height:68vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:600}
+.chip.red{background:color-mix(in srgb,var(--accent) 16%,var(--paper));color:var(--accent)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,var(--paper));color:var(--ok)}
+.g-A{color:var(--ok);font-weight:600}.g-F{color:var(--accent);font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.issue{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.issue .ic{font:800 16px Montserrat,sans-serif;color:var(--warn)}.issue.hi .ic{color:var(--accent)}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:16px}
+.rlist button{text-align:left;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper);cursor:pointer;min-height:44px}
+.rlist button.on{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);background:var(--soft)}
+.rlist b{display:block;font-weight:600}.rlist span{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;z-index:50;max-width:90vw;font-size:14px;box-shadow:0 6px 24px #0004}
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:60;padding:16px}
+.dlg .card{max-width:480px;width:100%}
+</style>
+
+<style>
+/* printed paper — always black on white */
+.paperWrap{background:#8a93a6;padding:16px;border-radius:12px;overflow:auto;max-height:78vh}
+.paper{background:#fff;color:#000;margin:0 auto;padding:14mm 12mm;width:210mm;max-width:100%;font:11.5px/1.35 Arial,Helvetica,sans-serif;box-shadow:0 4px 18px #0005}
+.paper.land{width:297mm}
+.paper .pg{break-after:page;page-break-after:always;padding-bottom:10px;margin-bottom:18px;border-bottom:1px dashed #999}
+.paper .pg:last-child{border-bottom:0;margin-bottom:0}
+.paper .hd{text-align:center;margin-bottom:8px}.paper .hd div{font-weight:700;letter-spacing:.01em}
+.paper .hd .t1{font-size:12px}.paper .hd .t3{font-size:15px}.paper .hd .tt{margin-top:4px;font-size:12.5px;text-decoration:underline}
+.paper table{border-collapse:collapse;width:100%;margin:6px 0}
+.paper th,.paper td{border:1px solid #000;padding:2px 4px;text-align:center;font-size:10.5px}
+.paper th{background:#eee;font-weight:700}
+.paper td.l,.paper th.l{text-align:left}
+.paper .info{display:flex;justify-content:space-between;gap:12px;font-size:11px}
+.paper .blk{margin:6px 0}.paper .blk b{font-weight:700}
+.paper .sig{display:flex;justify-content:space-between;gap:12px;margin:8px 0}
+.paper .line{border-bottom:1px dotted #000;min-height:16px;margin:4px 0}
+.paper .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.paper .sm{font-size:10px}
+.paper h4{margin:10px 0 4px;font-size:12px}
+</style>
+
+<div id="auth" hidden><div class="au">
+  <div class="aulogo"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#fff"/><rect x="128" y="80" width="256" height="352" rx="22" fill="#1D3557"/><rect x="170" y="140" width="172" height="20" rx="10" fill="#fff"/><rect x="170" y="196" width="120" height="16" rx="8" fill="#9fb3cf"/><rect x="170" y="240" width="172" height="16" rx="8" fill="#9fb3cf"/><rect x="170" y="284" width="120" height="16" rx="8" fill="#9fb3cf"/><circle cx="330" cy="352" r="62" fill="#fff" stroke="#c8102e" stroke-width="16"/><path d="M302 352l20 20 36-40" fill="none" stroke="#c8102e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>School Results System</h1><div class="auby">by Innovista Prime</div>
+  <p class="aus">Marks • Divisions • Positions • Report cards • Analysis</p>
+  <div class="aucard"><div class="autabs" id="auTabs"></div><div id="auBody"></div></div>
+  <p class="auf">Your results are saved on this device and in your private online account, so they are safe and appear on every device you sign in on. The app keeps working without internet.</p>
+</div></div>
+<style>
+#auth{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#1D3557,#0f1f36);color:#fff;display:flex;justify-content:center;padding:28px 16px;overflow-y:auto}
+#auth[hidden]{display:none}
+body.signed-out .top,body.signed-out .shell{display:none}
+.au{width:100%;max-width:410px;text-align:center;margin:auto 0}.aulogo svg{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 24px #0005}
+.au h1{color:#fff;margin-top:14px;font-size:26px}.auby{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:#ffffff26;font:600 12px Montserrat,sans-serif}.aus{opacity:.85;font-size:14px;margin:10px 0 0}
+.aucard{background:#fff;color:#212121;border-radius:16px;padding:18px;text-align:left;margin-top:20px;box-shadow:0 12px 30px #0004}
+.aucard label{display:grid;gap:4px;font-size:13px;font-weight:700;color:#5f6670;margin-bottom:12px}.aucard input{width:100%;background:#fff;color:#212121;border-color:#cfd5de}
+.aucard h3{margin-bottom:8px}.blk{width:100%;justify-content:center;min-height:46px;font-size:16px}
+.autabs{display:grid;grid-template-columns:1fr 1fr;background:#eef1f5;border-radius:10px;padding:4px;margin-bottom:16px}.autabs button{border:0;background:transparent;padding:10px;border-radius:8px;font:600 14px Lato,sans-serif;cursor:pointer;color:#212121;min-height:42px}.autabs button.on{background:#fff;box-shadow:0 1px 3px #0002;color:#1D3557}
+.aulink{background:none;border:0;color:#1D3557;font-weight:700;font-size:14px;padding:12px 0 0;cursor:pointer}
+.aumsg{color:#c8102e;font-size:14px;margin-top:10px;min-height:18px;font-weight:700}.auf{opacity:.8;font-size:13px;margin:18px 6px 0;line-height:1.45}
+.aucard .btn.pri{background:#1D3557;border-color:#1D3557;color:#fff}
+</style>
+<script src="lib/xlsx.full.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
+<script>
+/* Results engine: pure functions, no DOM. */
+const Core = (() => {
+  const DEF_GRADES = [
+    { g: 'A', min: 75, max: 100, pts: 1, remark: 'Vizuri Sana' },
+    { g: 'B', min: 65, max: 74, pts: 2, remark: 'Vizuri' },
+    { g: 'C', min: 45, max: 64, pts: 3, remark: 'Wastani' },
+    { g: 'D', min: 30, max: 44, pts: 4, remark: 'Mbaya' },
+    { g: 'F', min: 0, max: 29, pts: 5, remark: 'Mbaya Sana' }
+  ];
+  const DEF_DIVS = [
+    { d: 'I', min: 7, max: 17 }, { d: 'II', min: 18, max: 21 }, { d: 'III', min: 22, max: 25 },
+    { d: 'IV', min: 26, max: 33 }, { d: '0', min: 34, max: 35 }
+  ];
+  const CRITERIA = [
+    { id: 1, label: 'A + B together at least 5', ab: 5 },
+    { id: 2, label: 'A + B at least 4 and C at least 2', ab: 4, c: 2 },
+    { id: 3, label: 'A at least 2, B at least 1 and C at least 2', a: 2, b: 1, c: 2 },
+    { id: 4, label: 'A at least 1, B at least 2 and C at least 3', a: 1, b: 2, c: 3 },
+    { id: 5, label: 'A + B at least 3 and C at least 2', ab: 3, c: 2 },
+    { id: 6, label: 'A + B at least 4 and C at least 1', ab: 4, c: 1 },
+    { id: 7, label: 'A + B at least 2 and C at least 2', ab: 2, c: 2 },
+    { id: 8, label: 'A + B at least 1 and C at least 3', ab: 1, c: 3 }
+  ];
+
+  const num = v => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+    return Number.isFinite(n) ? n : null;
+  };
+  const r1 = n => Math.round(n * 10) / 10;
+
+  function gradeOf(m, grades) {
+    if (m === null || m === undefined) return null;
+    const r = Math.round(m);
+    return grades.find(x => r >= x.min && r <= x.max) || grades[grades.length - 1];
+  }
+
+  function finalMark(e, exam) {
+    if (!e) return null;
+    const ca = num(e.ca), ex = num(e.ex);
+    if (exam.useCA) {
+      const w = Math.min(100, Math.max(0, num(exam.caWeight) ?? 50)) / 100;
+      if (ca !== null && ex !== null) return Math.round(ca * w + ex * (1 - w));
+      return ex !== null ? ex : ca;
+    }
+    return ex;
+  }
+
+  function rankDesc(items, key) {
+    // competition ranking: equal values share a position
+    const sorted = items.filter(x => key(x) !== null).sort((a, b) => key(b) - key(a));
+    const pos = new Map();
+    sorted.forEach((x, i) => {
+      const prev = sorted[i - 1];
+      pos.set(x, prev && key(prev) === key(x) ? pos.get(prev) : i + 1);
+    });
+    return pos;
+  }
+
+  const fullName = s => [s.first, s.middle, s.last].map(x => String(x || '').trim()).filter(Boolean).join(' ');
+
+  function compute(exam, marks, settings, beh) {
+    const grades = settings.grades, divs = settings.divisions, bestN = num(settings.bestN) || 7;
+    const subjects = exam.subjects || [];
+    const centre = (settings.school && settings.school.centre) || '';
+    const rows = (exam.students || []).map((s, i) => {
+      const subj = {};
+      let n = 0, total = 0;
+      const pts = [];
+      subjects.forEach(sb => {
+        const e = marks[sb.id] && marks[sb.id][s.id];
+        const m = finalMark(e, exam);
+        if (m === null) return;
+        const g = gradeOf(m, grades);
+        subj[sb.id] = { m, ca: e ? num(e.ca) : null, ex: e ? num(e.ex) : null, g: g.g, pts: g.pts, remark: g.remark };
+        n++; total += m; pts.push(g.pts);
+      });
+      const avg = n ? total / n : null;
+      let aggt = null, div = 'ABS';
+      if (n > 0 && n < bestN) div = 'INC';
+      if (n >= bestN) {
+        aggt = pts.sort((a, b) => a - b).slice(0, bestN).reduce((a, b) => a + b, 0);
+        const d = divs.find(x => aggt >= x.min && aggt <= x.max);
+        div = d ? d.d : divs[divs.length - 1].d;
+      }
+      const b = (beh && beh[s.id]) || {};
+      return {
+        s, i, examNo: (centre ? centre + '/' : '') + String(i + 1).padStart(4, '0'),
+        name: fullName(s), sex: (s.sex || '').toUpperCase(), stream: s.stream || '',
+        subj, n, total, avg, avgGrade: avg === null ? null : gradeOf(avg, grades),
+        aggt, div, tabia: b.t || '', note: b.n || '', pos: null, streamPos: null
+      };
+    });
+
+    // overall position: best aggregate first (lower points), then higher average,
+    // students with too few subjects (INC) after them, ranked by average
+    const sat = rows.filter(r => r.n > 0);
+    const rk = r => (r.aggt === null ? 1e6 : r.aggt * 1000) - Math.round(r.avg * 1e4) / 1e4;
+    const ord = [...sat].sort((a, b) => rk(a) - rk(b));
+    ord.forEach((r, k) => { const p = ord[k - 1]; r.pos = p && rk(p) === rk(r) ? p.pos : k + 1; });
+    const streams = [...new Set(sat.map(r => r.stream).filter(Boolean))];
+    const streamCount = {};
+    streams.forEach(st => {
+      const grp = sat.filter(r => r.stream === st);
+      streamCount[st] = grp.length;
+      const o = [...grp].sort((a, b) => rk(a) - rk(b));
+      o.forEach((r, k) => { const p = o[k - 1]; r.streamPos = p && rk(p) === rk(r) ? p.streamPos : k + 1; });
+    });
+
+    // subject statistics
+    const subStats = subjects.map(sb => {
+      const takers = rows.filter(r => r.subj[sb.id]);
+      const cnt = {};
+      grades.forEach(g => { cnt[g.g] = { M: 0, F: 0, T: 0 }; });
+      let ptsSum = 0, mSum = 0, max = null, min = null;
+      takers.forEach(r => {
+        const x = r.subj[sb.id];
+        const c = cnt[x.g];
+        if (c) { c.T++; if (r.sex === 'M') c.M++; else if (r.sex === 'F') c.F++; }
+        ptsSum += x.pts; mSum += x.m;
+        max = max === null ? x.m : Math.max(max, x.m);
+        min = min === null ? x.m : Math.min(min, x.m);
+      });
+      const p = rankDesc(takers, r => r.subj[sb.id].m);
+      takers.forEach(r => { r.subj[sb.id].pos = p.get(r); r.subj[sb.id].of = takers.length; });
+      const failG = grades[grades.length - 1].g;
+      const fail = cnt[failG] ? cnt[failG].T : 0;
+      return {
+        sb, n: takers.length, cnt, max, min, range: max === null ? null : max - min,
+        avg: takers.length ? mSum / takers.length : null,
+        gpa: takers.length ? ptsSum / takers.length : null,
+        pass: takers.length - fail, fail, pos: null
+      };
+    });
+    const withGpa = subStats.filter(x => x.gpa !== null);
+    const sp = rankDesc(withGpa, x => -Math.round(x.gpa * 1e6));
+    withGpa.forEach(x => { x.pos = sp.get(x); });
+    subStats.forEach(x => {
+      x.avgGrade = x.avg === null ? null : gradeOf(x.avg, grades);
+    });
+
+    // class figures
+    // class average = mean of subject averages; class GPA = mean aggregate / best-N
+    const sAvg = subStats.filter(x => x.avg !== null);
+    const classAvg = sAvg.length ? sAvg.reduce((a, x) => a + x.avg, 0) / sAvg.length : null;
+    const aggs = rows.filter(r => r.aggt !== null).map(r => r.aggt);
+    const gpaSubs = withGpa.length ? withGpa.reduce((a, x) => a + x.gpa, 0) / withGpa.length : null;
+
+    // division summary
+    const divNames = divs.map(d => d.d).concat(['INC', 'ABS']);
+    const divCount = {};
+    divNames.forEach(d => { divCount[d] = { M: 0, F: 0, T: 0 }; });
+    rows.forEach(r => {
+      const c = divCount[r.div]; if (!c) return;
+      c.T++; if (r.sex === 'M') c.M++; else if (r.sex === 'F') c.F++;
+    });
+    const sex = { M: rows.filter(r => r.sex === 'M').length, F: rows.filter(r => r.sex === 'F').length, T: rows.length };
+    const satSex = { M: sat.filter(r => r.sex === 'M').length, F: sat.filter(r => r.sex === 'F').length, T: sat.length };
+
+    // best / poor
+    const best = [], poor = [];
+    sat.forEach(r => {
+      if (isBest(r, exam)) best.push(r); else poor.push(r);
+    });
+    const byPos = (a, b) => (a.pos - b.pos) || (a.i - b.i);
+    best.sort(byPos); poor.sort(byPos);
+
+    // combinations
+    const combos = (exam.combos || []).filter(c => c.subs && c.subs.length).map(c => ({ ...c }));
+    rows.forEach(r => {
+      r.combos = combos.map(c => {
+        const gs = c.subs.map(id => r.subj[id] || null);
+        const ok = gs.every(x => x && x.pts <= 3);
+        return { code: c.code, gs: gs.map(x => x ? x.g : '-'), ok };
+      });
+      r.comboOk = r.combos.filter(x => x.ok).length;
+    });
+
+    return {
+      rows, sat, subStats, classAvg, classGrade: classAvg === null ? null : gradeOf(classAvg, grades),
+      classGpa: aggs.length ? aggs.reduce((a, b) => a + b, 0) / aggs.length / bestN : null,
+      gpaSubs, divNames, divCount, sex, satSex, best, poor, streams, streamCount, combos,
+      sorted: [...sat].sort(byPos).concat(rows.filter(r => r.n === 0))
+    };
+  }
+
+  function letterCounts(r) {
+    const c = {};
+    Object.values(r.subj).forEach(x => { c[x.g] = (c[x.g] || 0) + 1; });
+    return c;
+  }
+
+  function isBest(r, exam) {
+    const mode = exam.bestMode || 'average';
+    if (mode === 'average') return r.avg !== null && r.avg >= (num(exam.passMark) ?? 50);
+    if (mode === 'division') return (exam.bestDivs || ['I', 'II', 'III']).includes(r.div);
+    if (mode === 'grades') {
+      const c = letterCounts(r); const A = c.A || 0, B = c.B || 0, C = c.C || 0;
+      const chosen = CRITERIA.filter(k => (exam.criteria || [1, 2, 3]).includes(k.id));
+      return chosen.some(k => (k.ab === undefined || A + B >= k.ab) && (k.a === undefined || A >= k.a) &&
+        (k.b === undefined || B >= k.b) && (k.c === undefined || C >= k.c));
+    }
+    return false;
+  }
+
+  function classTeacherComment(r, settings) {
+    const c = settings.comments || {};
+    if (!r.avgGrade) return '';
+    const g = r.avgGrade.g;
+    if (g === 'A') return c.A || '';
+    if (g === 'B') return c.B || '';
+    if (g === 'C') return c.C || '';
+    return c.low || '';
+  }
+  function headComment(r, exam, settings) {
+    const c = settings.comments || {};
+    if (r.avg === null) return '';
+    return r.avg >= (num(exam.passMark) ?? 50) ? (c.headPass || '') : (c.headFail || '');
+  }
+
+  function sms(r, res, exam, settings, tpl) {
+    const subjTxt = (exam.subjects || []).filter(sb => r.subj[sb.id])
+      .map(sb => (sb.short || sb.name).toUpperCase() + '-' + r.subj[sb.id].g).join(', ');
+    const map = {
+      name: r.name, exam: exam.title || '', class: exam.className || '',
+      avg: r.avg === null ? '-' : r1(r.avg), grade: r.avgGrade ? r.avgGrade.g : '-',
+      div: r.div, points: r.aggt ?? '-', pos: r.pos ?? '-', of: res.sat.length,
+      subjects: subjTxt, school: (settings.school && settings.school.name) || '',
+      opening: exam.opening || '', closing: exam.closing || ''
+    };
+    return String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
+  }
+
+  return { DEF_GRADES, DEF_DIVS, CRITERIA, num, r1, gradeOf, finalMark, compute, fullName, classTeacherComment, headComment, sms, letterCounts };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+const f1 = n => n === null || n === undefined || isNaN(n) ? '' : (Math.round(n * 10) / 10).toFixed(1);
+const f2 = n => n === null || n === undefined || isNaN(n) ? '' : (Math.round(n * 1e4) / 1e4).toFixed(4);
+const clone = o => JSON.parse(JSON.stringify(o));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dmy = s => { if (!s) return ''; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(s); };
+
+/* ---------- defaults ---------- */
+const defaultSettings = () => ({
+  school: { authority: "THE PRIME MINISTER'S OFFICE REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT", council: '', name: '', address: '', city: '', email: '', phone: '', centre: '', head: '' },
+  grades: clone(Core.DEF_GRADES), divisions: clone(Core.DEF_DIVS), bestN: 7,
+  comments: {
+    A: 'Wastani wako ni mzuri sana, endelea hivyo hivyo kufanya juhudi',
+    B: 'Wastani wako ni mzuri, lakini ongeza juhudi ufikie daraja A',
+    C: 'Wastani wako ni wa kati, ongeza juhudi ufikie daraja B au A',
+    low: 'Wastani wako siyo mzuri, zidisha kazi mbalimbali na kushirikiana na wenzako, usikate tamaa',
+    headPass: 'Hongera na ongeza juhudi', headFail: 'Unatakiwa uongeze juhudi zaidi katika masomo yako'
+  },
+  behaviour: [{ g: 'A', r: 'Bora sana' }, { g: 'B', r: 'Vizuri' }, { g: 'C', r: 'Wastani' }, { g: 'D', r: 'Mbaya' }, { g: 'F', r: 'Mbaya sana' }]
+});
+const DEF_SUBJECTS = [['MATHEMATICS', 'MATH'], ['HISTORIA YA TANZANIA', 'HTZ'], ['BIOLOGY', 'BIO'], ['GEOGRAPHY', 'GEO'], ['HISTORY', 'HIST'], ['CHEMISTRY', 'CHEM'], ['KISWAHILI', 'KISW'], ['PHYSICS', 'PHY'], ['ENGLISH LANGUAGE', 'ENG'], ['BUSINESS STUDIES', 'BS'], ['CIVICS', 'CIV']];
+const KNOWN_CODES = { 'ELIMU YA DINI YA KIISLAMU': 'EDK', 'BIBLE KNOWLEDGE': 'BK', 'LITERATURE IN ENGLISH': 'LIT', 'COMMERCE': 'COMM', 'BOOK KEEPING': 'BKEEP', 'COMPUTER STUDIES': 'COMP', 'INFORMATION AND COMPUTER STUDIES': 'ICS', 'AGRICULTURE': 'AGRI', 'FRENCH': 'FRE', 'ARABIC': 'ARAB', 'BASIC MATHEMATICS': 'MATH', 'FOOD AND HUMAN NUTRITION': 'FN', 'PHYSICAL EDUCATION': 'PE', 'FINE ART': 'ART', 'ENGLISH': 'ENG', 'HISTORY AND POLITICAL EDUCATION': 'HPE' };
+DEF_SUBJECTS.forEach(([n, c]) => { KNOWN_CODES[n] = c; });
+// join title parts without repeating what the title already says (class name, year)
+function joinT(base, ...extra) {
+  let t = String(base || '').replace(/\s+/g, ' ').trim();
+  extra.forEach(x => { x = String(x || '').trim(); if (!x) return; if (/^\d{4}$/.test(x) && /\b(19|20)\d{2}\b/.test(t)) return; if (t.toUpperCase().includes(x.toUpperCase())) return; t = t ? t + ' ' + x : x; });
+  return t;
+}
+const examName = ex => ex ? joinT(String(ex.title || '').toUpperCase().includes(String(ex.className || '').toUpperCase()) ? ex.title : ex.className + ' ' + ex.title, ex.year) : '';
+const DEF_COMBOS = [['PCM', ['PHY', 'CHEM', 'MATH']], ['PCB', ['PHY', 'CHEM', 'BIO']], ['PGM', ['PHY', 'GEO', 'MATH']], ['CBG', ['CHEM', 'BIO', 'GEO']], ['HGL', ['HIST', 'GEO', 'ENG']], ['HGK', ['HIST', 'GEO', 'KISW']], ['HKL', ['HIST', 'KISW', 'ENG']]];
+const SMS_TPL = 'Ndugu mzazi wa {name}: matokeo ya {exam}. Wastani {avg} ({grade}), Daraja {div}, Pointi {points}, Nafasi {pos}/{of}. {subjects}. Shule itafunguliwa {opening}. {school}';
+function newExam(base = {}) {
+  const subjects = DEF_SUBJECTS.map(([name, short]) => ({ id: short, name, short, teacher: '' }));
+  const ids = new Set(subjects.map(s => s.id));
+  return {
+    id: uid(), created: Date.now(), title: 'FORM ONE TERMINAL EXAMINATION RESULTS', reportTitle: 'RIPOTI YA MAENDELEO KITAALUMA',
+    className: 'FORM ONE', term: 'I', year: String(new Date().getFullYear()), closing: '', opening: '', classMaster: '',
+    passMark: 50, useCA: false, caWeight: 50, bestMode: 'average', bestDivs: ['I', 'II', 'III'], criteria: [1, 2, 3],
+    subjects, streams: [{ name: 'A', teacher: '' }, { name: 'B', teacher: '' }],
+    combos: DEF_COMBOS.filter(([, s]) => s.every(x => ids.has(x))).map(([code, subs]) => ({ code, subs })),
+    maagizo: ['Vifaa vyote muhimu vya masomo kama vile daftari, peni, vitabu n.k', '', '', ''],
+    sms: SMS_TPL, students: [], ...base
+  };
+}
+
+/* ---------- state & storage ---------- */
+const S = { settings: defaultSettings(), exams: {}, marks: {}, beh: {}, cur: null, db: null, dl: null, canWrite: true, view: 'home', ui: {}, res: null, resKey: '', stamps: {} };
+const LS = 'srs-v1';
+const SESSION = uid();
+function loadLocal() {
+  try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) { S.settings = { ...defaultSettings(), ...j.settings }; S.exams = j.exams || {}; S.marks = j.marks || {}; S.beh = j.beh || {}; S.cur = j.cur || null; S.stamps = j.stamps || {}; } } catch (e) { }
+}
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ settings: S.settings, exams: S.exams, marks: S.marks, beh: S.beh, cur: S.cur, stamps: S.stamps })); } catch (e) { if (!S.warnedLS) { S.warnedLS = true; toast('This device could not save your work (storage full or blocked). Download a backup now.'); } } }
+
+/* Sync rules: every local change stamps its document with the time of the change.
+   A copy arriving from the server replaces local data only if it is NEWER than the
+   last local change and no save of that document is waiting or in progress. */
+const P = { dirty: new Set(), inflight: new Set(), timer: null, busy: false };
+function touch(path) { S.stamps[path] = Date.now(); P.dirty.add(path); S.resKey = ''; saveLocal(); if (CLOUD.on) { cloudDirty(); return; } setSave('Saving…'); clearTimeout(P.timer); P.timer = setTimeout(flush, 800); }
+function touchExam() { if (S.cur) touch('exams/' + S.cur); }
+function touchMarks(sid) { if (S.cur) touch(`exams/${S.cur}/marks/${sid}`); }
+function touchBeh() { if (S.cur) touch(`exams/${S.cur}/extra/behaviour`); }
+function dataFor(path) {
+  const p = path.split('/');
+  if (path === 'settings/school') return S.settings;
+  if (p[0] === 'exams' && p.length === 2) return S.exams[p[1]] || null;
+  if (p[2] === 'marks') return S.exams[p[1]] ? (S.marks[p[1]] || {})[p[3]] || {} : null;
+  if (p[2] === 'extra') return S.exams[p[1]] ? S.beh[p[1]] || {} : null;
+  return null;
+}
+const strip = d => { const o = clone(d || {}); delete o._t; delete o._by; return o; };
+const busyPath = path => P.dirty.has(path) || P.inflight.has(path);
+// decide whether a server copy may replace what this browser has
+function acceptRemote(path, d) {
+  if (busyPath(path)) return false;
+  const t = (d && d._t) || 0, mine = S.stamps[path] || 0;
+  if (t < mine) { if (!P.dirty.has(path) && S.db) { P.dirty.add(path); clearTimeout(P.timer); P.timer = setTimeout(flush, 800); } return false; }
+  if (d && d._by === SESSION && t === mine) return false; // our own save coming back
+  S.stamps[path] = t;
+  return true;
+}
+async function flush() {
+  P.timer = null;
+  if (P.busy) return; P.busy = true;
+  try {
+    while (P.dirty.size) {
+      const path = [...P.dirty][0]; P.dirty.delete(path);
+      if (!S.db) continue;
+      const data = dataFor(path);
+      P.inflight.add(path);
+      try {
+        if (data === null) await S.db.doc(path).delete();
+        else await S.db.doc(path).set({ ...clone(data), _t: S.stamps[path] || Date.now(), _by: SESSION });
+      } catch (e) {
+        if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 900 + Math.random() * 900)); P.dirty.add(path); continue; }
+        if (e && e.code === 'invalid_argument' && !S.canWrite) { setSave('Read-only'); break; }
+        P.dirty.add(path);
+        setSave('Not saved online yet'); toast('Could not save to the server (' + (e && e.code || 'error') + '). Your work is kept in this browser and will be sent again.');
+        setTimeout(() => { if (P.dirty.size) flush(); }, 15000); return;
+      } finally { P.inflight.delete(path); }
+    }
+    setSave(S.db ? 'All changes saved' : 'Saved on this device');
+  } finally { P.busy = false; if (P.dirty.size && !P.timer) flush(); }
+}
+function setSave(t) { $('#save').textContent = t; }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3600); }
+
+/* live data from the shared store */
+const subs = {};
+function listen(key, fn) { if (subs[key]) subs[key](); subs[key] = fn(); }
+function applyRemote() {
+  S.resKey = '';
+  saveLocal();
+  if (document.activeElement && $('#main').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { S.pendingRender = true; return; }
+  render();
+}
+async function startDb() {
+  let db = null;
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  try { S.dl = await window.claude?.use?.('downloads'); } catch (e) { S.dl = null; }
+  try { const u = await window.claude?.use?.('user'); if (u && u.can) { const c = await u.can('data.write'); if (c === false) S.canWrite = false; } } catch (e) { }
+  if (!db) { setSave('Saved on this device'); render(); return; }
+  S.db = db;
+  let gotExams = false;
+  const timer = setTimeout(() => { if (!gotExams) setSave('Server slow — showing the copy in this browser'); }, 10000);
+  listen('settings', () => db.doc('settings/school').onSnapshot(sn => {
+    const path = 'settings/school';
+    if (sn.exists) { const d = sn.data(); if (acceptRemote(path, d)) { S.settings = { ...defaultSettings(), ...strip(d) }; applyRemote(); } }
+    else if (!sn.metadata.fromCache && S.stamps[path] && !busyPath(path)) touch(path);
+  }, () => { }));
+  listen('exams', () => db.collection('exams').onSnapshot(sn => {
+    const remote = {};
+    sn.docs.forEach(d => { remote[d.id] = d.data(); });
+    if (!sn.metadata.fromCache && !gotExams) {
+      gotExams = true; clearTimeout(timer);
+      // first contact: push anything only this browser has
+      Object.keys(S.exams).forEach(id => { if (!remote[id]) { touch('exams/' + id); (S.exams[id].subjects || []).forEach(sb => touch(`exams/${id}/marks/${sb.id}`)); touch(`exams/${id}/extra/behaviour`); } });
+    }
+    let changed = false;
+    Object.keys(remote).forEach(id => { if (acceptRemote('exams/' + id, remote[id])) { S.exams[id] = strip(remote[id]); changed = true; } });
+    if (!sn.metadata.fromCache) Object.keys(S.exams).forEach(id => { if (!remote[id] && !busyPath('exams/' + id) && S.seen && S.seen.has(id)) { delete S.exams[id]; changed = true; } });
+    if (!sn.metadata.fromCache) S.seen = new Set(Object.keys(remote));
+    if (!S.cur || !S.exams[S.cur]) { S.cur = latestExam(); changed = true; }
+    watchExam();
+    if (changed) applyRemote(); else renderHeader();
+    if (!P.dirty.size && !P.inflight.size) setSave('All changes saved');
+  }, e => { setSave('Offline — using this browser\'s copy'); }));
+}
+function watchExam() {
+  if (!S.db || !S.cur || S.watching === S.cur) return;
+  const id = S.cur; S.watching = id;
+  listen('marks', () => S.db.collection(`exams/${id}/marks`).onSnapshot(sn => {
+    const m = S.marks[id] || (S.marks[id] = {});
+    let changed = false;
+    sn.docs.forEach(d => { if (acceptRemote(`exams/${id}/marks/${d.id}`, d.data())) { m[d.id] = strip(d.data()); changed = true; } });
+    if (changed) applyRemote();
+  }, () => { }));
+  listen('beh', () => S.db.doc(`exams/${id}/extra/behaviour`).onSnapshot(sn => {
+    const path = `exams/${id}/extra/behaviour`;
+    if (sn.exists && acceptRemote(path, sn.data())) { S.beh[id] = strip(sn.data()); applyRemote(); }
+  }, () => { }));
+}
+const latestExam = () => Object.values(S.exams).sort((a, b) => (b.created || 0) - (a.created || 0))[0]?.id || null;
+const EX = () => S.exams[S.cur];
+const MK = () => S.marks[S.cur] || (S.marks[S.cur] = {});
+const BH = () => S.beh[S.cur] || (S.beh[S.cur] = {});
+function results() {
+  const ex = EX(); if (!ex) return null;
+  if (!S.resKey) { S.res = Core.compute(ex, MK(), S.settings, BH()); S.resKey = 'ok'; }
+  return S.res;
+}
+
+/* =====================================================================
+   ACCOUNT + ONLINE SAVING (Supabase, plain fetch — same design as the
+   Subject Teacher System, in the same lab-ledgers database).
+   - Each teacher signs in with email + password; all their results data is
+     one private row in table srs_data (row-level security: only they can read it).
+   - Work is saved on the device at once and sent online when there is internet.
+   - Every online save sends rev = old rev + 1; the server refuses anything else,
+     so an older copy can never overwrite newer data. If two devices both changed
+     the data, the other version is kept in Online history (srs_snapshots).
+   - One copy per day is kept online (the newest 30) and can be restored.
+   ===================================================================== */
+const CLOUD = { url: 'https://fdfezzqqzdqoxbkweffo.supabase.co', key: 'sb_publishable_NSudMNbnzP_QavZ-icmQaw_oZcrDGGP', applying: false, syncing: false, timer: null, status: 'idle', msg: '', on: false };
+const SESSKEY = 'srs-session-v1', METAKEY = 'srs-sync-v1';
+let SESS = null, META = {};
+const jget = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const saveSess = () => { try { if (SESS) localStorage.setItem(SESSKEY, JSON.stringify(SESS)); else localStorage.removeItem(SESSKEY); } catch (e) { } };
+const saveMeta = () => { try { localStorage.setItem(METAKEY, JSON.stringify(META)); } catch (e) { } };
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const deviceName = () => { const u = navigator.userAgent || ''; return /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Browser'; };
+const fmtTime = t => { if (!t) return '-'; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const hasContent = () => Object.keys(S.exams).length > 0 || !!(S.settings.school && S.settings.school.name);
+const packData = () => clone({ app: 'school-results', v: 1, settings: S.settings, exams: S.exams, marks: S.marks, beh: S.beh });
+
+async function api(path, o) {
+  o = o || {}; const h = Object.assign({ apikey: CLOUD.key, 'Content-Type': 'application/json' }, o.headers || {});
+  if (o.auth !== false) { await ensureToken(); h.Authorization = 'Bearer ' + SESS.access_token; }
+  let r;
+  try { r = await fetch(CLOUD.url + path, { method: o.method || 'GET', headers: h, body: o.body == null ? undefined : JSON.stringify(o.body) }); }
+  catch (e) { const x = new Error('No internet connection'); x.offline = true; throw x; }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { }
+  if (!r.ok) { const x = new Error((j && (j.msg || j.error_description || j.message || j.error)) || 'Server error ' + r.status); x.status = r.status; x.code = j && (j.error_code || j.code); throw x; }
+  return j;
+}
+function setSession(j) {
+  SESS = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (+j.expires_in || 3600), user: { id: j.user.id, email: j.user.email } };
+  saveSess();
+}
+let refreshing = null;
+async function ensureToken() {
+  if (!SESS) { const x = new Error('Please sign in'); x.login = true; throw x; }
+  if (SESS.expires_at - 60 > Date.now() / 1000) return;
+  if (!refreshing) refreshing = (async () => {
+    try { setSession(await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: SESS.refresh_token } })); }
+    catch (e) { if (!e.offline && e.status >= 400 && e.status < 500) { const x = new Error('Your sign-in has expired. Please sign in again.'); x.login = true; throw x; } throw e; }
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+/* status pill in the header */
+const CSTAT = { idle: ['', 'Signed in'], ok: ['ok', 'Saved online'], saving: ['saving', 'Saving…'], offline: ['offline', 'Offline — saved on device'], error: ['error', 'Not saved online'], login: ['login', 'Sign in again'] };
+function setStatus(s, msg) {
+  CLOUD.status = s; CLOUD.msg = msg || '';
+  const b = $('#save'); if (!b) return;
+  b.textContent = CSTAT[s][1]; b.dataset.st = CSTAT[s][0]; b.title = statusText();
+}
+function statusText() {
+  return { ok: 'All changes are saved online' + (META.lastSync ? ' (' + fmtTime(META.lastSync) + ')' : ''), saving: 'Saving your changes online…', offline: 'No internet — changes are kept on this device and will be saved online automatically',
+    error: 'Could not save online: ' + CLOUD.msg + '. Your changes are safe on this device; the app will keep trying.', login: 'Your sign-in has expired. Tap here to sign in again; your changes are safe on this device.', idle: 'Signed in' }[CLOUD.status];
+}
+
+/* called by touch() for every change */
+function cloudDirty() {
+  if (!SESS || CLOUD.applying) return;
+  META.dirty = true; META.seq = (META.seq || 0) + 1; saveMeta();
+  if (CLOUD.status !== 'login') setStatus(navigator.onLine === false ? 'offline' : 'saving');
+  clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 2500);
+}
+/* replace the data in the app with the online copy (not counted as a new change) */
+function applyCloud(data, rev) {
+  data = data || {};
+  CLOUD.applying = true;
+  try {
+    S.settings = { ...defaultSettings(), ...(data.settings || {}) };
+    S.exams = data.exams || {}; S.marks = data.marks || {}; S.beh = data.beh || {}; S.stamps = {};
+    if (!S.cur || !S.exams[S.cur]) S.cur = latestExam();
+    S.resKey = ''; saveLocal();
+  } finally { CLOUD.applying = false; }
+  META.rev = rev; META.dirty = false; saveMeta();
+  applyRemote();
+}
+async function syncNow() {
+  if (!SESS || CLOUD.syncing) return;
+  if (navigator.onLine === false) return setStatus('offline');
+  CLOUD.syncing = true; let again = false;
+  try {
+    const uid = SESS.user.id;
+    const rows = await api('/rest/v1/srs_data?select=rev,updated_at,device&user_id=eq.' + uid);
+    const cloud = rows && rows[0];
+    if (!cloud) {                                                   // nothing online yet
+      if (hasContent() || META.dirty) again = !(await upload(null));
+      else { META.rev = 0; META.dirty = false; }
+    } else if (META.rev == null) {                                  // first sync on this device
+      if (hasContent() && META.dirty) await snapshot(packData(), 'Copy from ' + deviceName() + ' before first sync');
+      await pull();
+    } else if (cloud.rev === META.rev) {                            // only this device changed (or nothing)
+      if (META.dirty) again = !(await upload(cloud.rev));
+    } else if (!META.dirty) {                                       // only another device changed
+      await pull();
+    } else {                                                        // both changed: keep this device's version, keep the other in history
+      const other = await api('/rest/v1/srs_data?select=data,rev,device,updated_at&user_id=eq.' + uid);
+      if (other && other[0]) {
+        await snapshot(other[0].data, 'Replaced version from ' + (other[0].device || 'another device') + ' (' + fmtTime(other[0].updated_at) + ')');
+        again = !(await upload(other[0].rev));
+        toast('This data was also changed on another device. Your version here was kept; the other one is in Online history.');
+      }
+    }
+    if (!again) { META.lastSync = Date.now(); saveMeta(); }
+    if (!META.dirty) await dailySnapshot();
+    setStatus(META.dirty ? 'saving' : 'ok');
+  } catch (e) {
+    if (e.offline) setStatus('offline'); else if (e.login) setStatus('login'); else { console.error(e); setStatus('error', e.message); }
+    if (!e.login) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, e.offline ? 30e3 : 60e3); }
+  } finally { CLOUD.syncing = false; }
+  if (again || (META.dirty && CLOUD.status === 'saving')) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 1500); }
+}
+/* base = the online rev being replaced (null = create the row); false if another device saved first */
+async function upload(base) {
+  const seq = META.seq, body = { data: packData(), device: deviceName() };
+  let res;
+  if (base == null) {
+    try { res = await api('/rest/v1/srs_data?select=rev', { method: 'POST', headers: { Prefer: 'return=representation' }, body }); }
+    catch (e) { if (e.status === 409) return false; throw e; }
+  } else {
+    body.rev = base + 1;
+    res = await api('/rest/v1/srs_data?select=rev&user_id=eq.' + SESS.user.id + '&rev=eq.' + base, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+    if (!res || !res.length) { META.rev = META.rev == null ? null : -1; saveMeta(); return false; }
+  }
+  META.rev = res[0].rev; if (META.seq === seq) META.dirty = false; saveMeta();
+  return true;
+}
+async function pull() {
+  const seq = META.seq;
+  const r = await api('/rest/v1/srs_data?select=data,rev&user_id=eq.' + SESS.user.id);
+  if (META.seq !== seq) return;            // the teacher typed something meanwhile: keep it, sync again
+  if (r && r[0]) applyCloud(r[0].data, r[0].rev);
+}
+async function snapshot(data, note) { await api('/rest/v1/srs_snapshots', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { data, note } }); }
+async function dailySnapshot() {
+  if (META.lastSnap === today() || !hasContent()) return;
+  try {
+    const last = await api('/rest/v1/srs_snapshots?select=created_at&note=eq.Daily%20copy&order=created_at.desc&limit=1');
+    const d = last && last[0] && new Date(last[0].created_at);
+    const same = d && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` === today();
+    if (!same) await snapshot(packData(), 'Daily copy');
+    META.lastSnap = today(); saveMeta();
+  } catch (e) { console.error(e); }
+}
+/* keep a copy online before a big replacement (import, restore) */
+function cloudKeep(note) { if (SESS && hasContent()) snapshot(packData(), note).catch(e => console.error(e)); }
+
+/* this device belongs to the signed-in account */
+function claimDevice() {
+  if (!SESS) return;
+  if (META.uid && META.uid !== SESS.user.id) {     // data here belongs to another account: put it aside, start clean
+    try { const raw = localStorage.getItem(LS); if (raw) localStorage.setItem('srs-other-account-' + Date.now(), raw); } catch (e) { }
+    try { localStorage.removeItem(LS); } catch (e) { }
+    S.settings = defaultSettings(); S.exams = {}; S.marks = {}; S.beh = {}; S.cur = null; S.stamps = {};
+    META = {};
+  }
+  if (!META.uid) { META = { uid: SESS.user.id, email: SESS.user.email, rev: null, dirty: hasContent() }; saveMeta(); }
+}
+
+/* ---------- sign-in screen ---------- */
+function showAuth(mode, msg) { document.body.classList.add('signed-out'); $('#auth').hidden = false; authView(mode || 'in', msg); }
+function authView(mode, msg) {
+  const tabsOn = mode === 'in' || mode === 'up', off = navigator.onLine === false;
+  const f = (id, label, type, ac, extra) => `<label>${label}<input id="${id}" type="${type}" autocomplete="${ac}" ${extra || ''} required></label>`;
+  let body = '';
+  if (mode === 'in') body = `<form data-au="in">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password', 'password', 'current-password')}
+     <button class="btn pri blk" id="a_btn">Sign in</button></form><button class="aulink" data-av="forgot">Forgot password?</button>`;
+  if (mode === 'up') body = `<form data-au="up">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type the password again', 'password', 'new-password', 'minlength="8"')}
+     <button class="btn pri blk" id="a_btn">Create my account</button></form><p class="small muted">Already using the Subject Teacher System or Laboratory Ledgers? Use <b>Sign in</b> with the same email and password.</p>`;
+  if (mode === 'forgot') body = `<h3>Reset your password</h3><p class="muted">We will email you a link to choose a new password.</p><form data-au="forgot">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}
+     <button class="btn pri blk" id="a_btn">Send reset link</button></form><button class="aulink" data-av="in">‹ Back to sign in</button>`;
+  if (mode === 'sent') body = `<h3>Check your email</h3><p>${esc(msg)}</p><button class="btn blk" data-av="in">Back to sign in</button>`;
+  if (mode === 'newpw') body = `<h3>Choose a new password</h3><form data-au="newpw">${f('a_pw', 'New password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type it again', 'password', 'new-password', 'minlength="8"')}
+     <button class="btn pri blk" id="a_btn">Save new password</button></form>`;
+  $('#auTabs').hidden = !tabsOn;
+  $('#auTabs').innerHTML = `<button class="${mode === 'in' ? 'on' : ''}" data-av="in">Sign in</button><button class="${mode === 'up' ? 'on' : ''}" data-av="up">Create account</button>`;
+  $('#auBody').innerHTML = body + `<div class="aumsg" id="a_msg">${mode !== 'sent' && msg ? esc(msg) : off && tabsOn ? 'No internet connection. You need internet to sign in the first time.' : ''}</div>`;
+  const first = $('#auBody input'); if (first) setTimeout(() => first.focus(), 50);
+}
+async function authGo(mode) {
+  const em = ($('#a_em')?.value || '').trim().toLowerCase(), pw = $('#a_pw') ? $('#a_pw').value : '', pw2 = $('#a_pw2') ? $('#a_pw2').value : '', btn = $('#a_btn'), msg = t => { $('#a_msg').textContent = t; };
+  if ((mode === 'up' || mode === 'newpw') && pw.length < 8) return msg('The password must have at least 8 characters.');
+  if ((mode === 'up' || mode === 'newpw') && pw !== pw2) return msg('The two passwords are not the same.');
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msg('');
+  try {
+    if (mode === 'in') { setSession(await api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: em, password: pw } })); return enterApp(); }
+    if (mode === 'up') {
+      const j = await api('/auth/v1/signup?redirect_to=' + encodeURIComponent(appUrl()), { method: 'POST', auth: false, body: { email: em, password: pw } });
+      if (j && j.access_token) { setSession(j); toast('Account created ✓'); return enterApp(); }
+      return authView('sent', 'We sent a confirmation link to ' + em + '. Open it on this device, then sign in. (If this email already had an account, just sign in with its password.)');
+    }
+    if (mode === 'forgot') { await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(appUrl()), { method: 'POST', auth: false, body: { email: em } }); return authView('sent', 'If an account exists for ' + em + ', a password reset link is on its way. Open it on this device.'); }
+    if (mode === 'newpw') { await api('/auth/v1/user', { method: 'PUT', body: { password: pw } }); toast('New password saved ✓'); return enterApp(); }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = label;
+    msg(e.offline ? 'No internet connection. Please connect and try again.' : /invalid login/i.test(e.message) ? 'Wrong email or password.' : /already registered|already exists/i.test(e.message) ? 'This email already has an account — use Sign in.' : /confirm/i.test(e.message) ? 'Please open the confirmation link we emailed you first.' : /rate|too many|security purposes/i.test(e.message) ? 'Too many attempts. Please wait a minute and try again.' : e.message);
+  }
+}
+function enterApp() {
+  $('#auth').hidden = true; document.body.classList.remove('signed-out');
+  META = jget(METAKEY) || {}; claimDevice();
+  if (!location.hash || location.hash.length < 2) location.hash = '#home';
+  go(); setStatus(META.dirty ? 'saving' : 'idle'); syncNow();
+}
+function reLogin() {
+  const d = document.createElement('div'); d.className = 'dlg';
+  d.innerHTML = `<div class="card"><h3>Sign in again</h3><p class="small muted">Your changes are safe on this device. Sign in to continue saving them online.</p>
+    <div class="form" style="grid-template-columns:1fr"><label>Email<input id="r_em" type="email" value="${esc(SESS ? SESS.user.email : '')}" autocomplete="email"></label><label>Password<input id="r_pw" type="password" autocomplete="current-password"></label></div>
+    <div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Sign in</button></div></div>`;
+  document.body.append(d); $('#r_pw', d).focus();
+  d.addEventListener('click', async e => {
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === '0') return d.remove();
+    x.disabled = true; x.textContent = 'Signing in…';
+    try {
+      const j = await api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: $('#r_em', d).value.trim().toLowerCase(), password: $('#r_pw', d).value } });
+      if (META.uid && j.user.id !== META.uid) { toast('That is a different account. Sign out first to switch accounts.'); x.disabled = false; x.textContent = 'Sign in'; return; }
+      setSession(j); d.remove(); setStatus('saving'); syncNow();
+    } catch (err) { toast(err.offline ? 'No internet connection' : /invalid/i.test(err.message) ? 'Wrong email or password' : err.message); x.disabled = false; x.textContent = 'Sign in'; }
+  });
+}
+function accountCard() {
+  if (!SESS) return '';
+  return `<div class="card sec"><h3>Account &amp; online saving</h3>
+    <p>Signed in as <b>${esc(SESS.user.email)}</b></p><p class="small muted">${esc(statusText())}</p>
+    <div class="row"><button class="btn pri" data-act="syncNow">Save / check now</button><button class="btn" data-act="history">Online history</button><button class="btn" data-act="pwChange">Change password</button><button class="btn red" data-act="signOut">Sign out</button></div></div>`;
+}
+function dlgCard(html) { const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = `<div class="card" style="max-width:560px;max-height:86vh;overflow:auto">${html}</div>`; document.body.append(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); }); return d; }
+async function historyView() {
+  const d = dlgCard('<h3>Online history</h3><p class="muted">Loading…</p>');
+  try {
+    const l = await api('/rest/v1/srs_snapshots?select=id,created_at,note&order=created_at.desc');
+    d.firstElementChild.innerHTML = `<h3>Online history</h3><p class="small muted">A copy is kept online once a day (the newest 30), plus a copy before imports and restores, and whenever versions from two devices were combined. Restoring replaces the data now in the app; the current data is put in this history first.</p>` +
+      (l.map(s => `<div class="issue" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${fmtTime(s.created_at)}</b><div class="small muted">${esc(s.note)}</div></div><button class="btn sm" data-snap="${Number(s.id)}" data-when="${esc(fmtTime(s.created_at))}">Restore</button></div>`).join('') || '<p>No copies yet. The first one is made today after your first change.</p>') +
+      '<div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-close>Close</button></div>';
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-snap]'); if (!b) return;
+      if (!await confirmBox('Replace the data now in the app with the copy from ' + b.dataset.when + '?', 'Restore')) return;
+      try {
+        const r = await api('/rest/v1/srs_snapshots?select=data&id=eq.' + Number(b.dataset.snap));
+        await snapshot(packData(), 'Before restoring the copy from ' + b.dataset.when);
+        const data = r[0].data || {};
+        S.settings = { ...defaultSettings(), ...(data.settings || {}) }; S.exams = data.exams || {}; S.marks = data.marks || {}; S.beh = data.beh || {};
+        S.cur = latestExam(); S.resKey = ''; saveLocal(); cloudDirty();
+        d.remove(); location.hash = '#home'; render(); toast('Restored the copy from ' + b.dataset.when);
+      } catch (err) { toast(err.offline ? 'No internet connection' : err.message); }
+    });
+  } catch (e) { d.firstElementChild.innerHTML = `<h3>Online history</h3><p style="color:var(--accent)">${esc(e.offline ? 'No internet connection.' : e.message)}</p><button class="btn" data-close>Close</button>`; }
+}
+function pwChange() {
+  const d = dlgCard(`<h3>Change password</h3><div class="form" style="grid-template-columns:1fr"><label>New password (at least 8 characters)<input id="c_pw" type="password" autocomplete="new-password"></label><label>Type it again<input id="c_pw2" type="password" autocomplete="new-password"></label></div>
+    <div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-close>Cancel</button><button class="btn pri" id="c_ok">Save</button></div>`);
+  $('#c_ok', d).addEventListener('click', async () => {
+    const a = $('#c_pw', d).value; if (a.length < 8) return toast('At least 8 characters'); if (a !== $('#c_pw2', d).value) return toast('The two passwords are not the same');
+    try { await api('/auth/v1/user', { method: 'PUT', body: { password: a } }); d.remove(); toast('Password changed ✓'); }
+    catch (e) { toast(e.offline ? 'No internet connection' : e.message); }
+  });
+}
+async function signOut() {
+  if (META.dirty) await syncNow();
+  if (META.dirty && !await confirmBox('Some changes are NOT saved online yet (no internet?). If you sign out now they will be lost. Sign out anyway?', 'Sign out anyway')) return;
+  if (!await confirmBox('Sign out? Your results stay safe in your account; they are removed from this device until you sign in again.', 'Sign out')) return;
+  try { await api('/auth/v1/logout', { method: 'POST' }); } catch (e) { }
+  [LS, SESSKEY, METAKEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
+  SESS = null; location.hash = ''; location.reload();
+}
+async function cloudBoot() {
+  CLOUD.on = true;
+  SESS = jget(SESSKEY); META = jget(METAKEY) || {};
+  addEventListener('online', () => syncNow());
+  addEventListener('offline', () => { if (SESS) setStatus('offline'); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); else if (META.dirty) syncNow(); });
+  setInterval(() => { if (document.visibilityState !== 'hidden' && !META.dirty) syncNow(); }, 120e3);
+  $('#save').addEventListener('click', () => { if (!SESS) return; if (CLOUD.status === 'login') return reLogin(); toast(statusText()); syncNow(); });
+  $('#auth').addEventListener('submit', e => { e.preventDefault(); const f = e.target.closest('[data-au]'); if (f) authGo(f.dataset.au); });
+  $('#auth').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b) authView(b.dataset.av); });
+  /* links from emails come back as #access_token=…&type=recovery|signup, or #error=… */
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  if (h.get('access_token') || h.get('error') || h.get('error_description')) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    if (h.get('error_description') || h.get('error')) return showAuth('in', 'The link did not work: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') + '. Please try again.');
+    try {
+      const u = await api('/auth/v1/user', { auth: false, headers: { Authorization: 'Bearer ' + h.get('access_token') } });
+      setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: +h.get('expires_at') || 0, expires_in: +h.get('expires_in') || 3600, user: u });
+      if (h.get('type') === 'recovery') return showAuth('newpw');
+      toast('Email confirmed ✓');
+    } catch (e) { return showAuth('in', e.offline ? 'No internet connection.' : 'The link has expired. Please sign in or ask for a new link.'); }
+  }
+  if (!SESS) return showAuth('in');
+  enterApp();
+}
+
+/* ---------- shell ---------- */
+function renderHeader() {
+  const sc = S.settings.school;
+  $('#schName').textContent = sc.name || 'School Results System';
+  $('#schSub').textContent = sc.name ? 'School Results System' + (sc.centre ? ' · ' + sc.centre : '') : 'Marks, divisions & report cards';
+  $('#seal').textContent = (sc.name || 'SR').split(/\s+/).filter(w => !/^(SECONDARY|SCHOOL|HIGH|THE)$/i.test(w)).map(w => w[0]).join('').slice(0, 3).toUpperCase() || 'SR';
+  const ex = Object.values(S.exams).sort((a, b) => (b.created || 0) - (a.created || 0));
+  $('#examSel').innerHTML = ex.map(e => `<option value="${esc(e.id)}"${e.id === S.cur ? ' selected' : ''}>${esc(examName(e))}</option>`).join('') + '<option value="__new">+ New exam…</option>';
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
+}
+const VIEWS = {};
+function render() {
+  S.pendingRender = false;
+  renderHeader();
+  const v = VIEWS[S.view] || VIEWS.home;
+  const needsExam = !['home', 'school', 'data'].includes(S.view);
+  let html = '';
+  if (!S.canWrite) html += '<div class="banner warn">You can view these results but not change them. Ask the owner to give you Contributor or Editor access.</div>';
+  if (needsExam && !EX()) html += noExam();
+  else html += v.html();
+  $('#main').innerHTML = html;
+  if (!S.canWrite) $$('#main input,#main select,#main textarea,#main [data-w]').forEach(e => e.disabled = true);
+  if (v.after && (!needsExam || EX())) v.after();
+}
+function noExam() {
+  return `<div class="card empty"><h2>No exam yet</h2><p>Create an exam (for example "Form One Terminal 2026"), then add students and marks — or import your existing Excel file.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="newExam">Create an exam</button><a class="btn" href="#data">Import from Excel</a></div></div>`;
+}
+function go() { const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'home'; render(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', go);
+document.addEventListener('focusout', () => { setTimeout(() => { if (S.pendingRender && !(document.activeElement && $('#main').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 50); });
+$('#examSel').addEventListener('change', e => {
+  if (e.target.value === '__new') { createExam(); return; }
+  S.cur = e.target.value; S.resKey = ''; saveLocal(); watchExam(); render();
+});
+function createExam(base) {
+  const ex = newExam(base); S.exams[ex.id] = ex; S.marks[ex.id] = {}; S.beh[ex.id] = {}; S.cur = ex.id;
+  touchExam(); watchExam(); location.hash = '#exam'; render(); toast('New exam created — fill in its details.');
+}
+
+/* generic field binding: data-b="settings.school.name" or "exam.title" */
+function setBound(path, val) {
+  const [root, ...rest] = path.split('.');
+  let o = root === 'settings' ? S.settings : EX();
+  for (let i = 0; i < rest.length - 1; i++) o = o[rest[i]];
+  o[rest[rest.length - 1]] = val;
+  if (root === 'settings') touch('settings/school'); else touchExam();
+  if (path.startsWith('settings.school')) renderHeader();
+}
+const getBound = path => { const [root, ...rest] = path.split('.'); let o = root === 'settings' ? S.settings : EX(); for (const k of rest) o = o?.[k]; return o ?? ''; };
+const inp = (path, label, type = 'text', attrs = '') => `<label>${label}<input type="${type}" data-b="${path}" value="${esc(getBound(path))}" ${attrs}></label>`;
+$('#main').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.b) { const v = t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.type === 'checkbox' ? t.checked : t.value; setBound(t.dataset.b, v); return; }
+  const h = VIEWS[S.view].input; if (h) h(t, e);
+});
+$('#main').addEventListener('keydown', e => VIEWS.marks.key(e));
+$('#main').addEventListener('change', e => { const h = VIEWS[S.view].change; if (h) h(e.target, e); });
+$('#main').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'newExam') { createExam(); return; }
+  const h = VIEWS[S.view].act; if (h) h(act, b, e);
+});
+function confirmBox(msg, okText = 'Yes, continue') {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="card"><p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:end"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">${esc(okText)}</button></div></div>`;
+    d.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x || e.target === d) { d.remove(); res(x && x.dataset.x === '1'); } });
+    document.body.append(d); d.querySelector('[data-x="1"]').focus();
+  });
+}
+
+/* ================= OVERVIEW ================= */
+VIEWS.home = {
+  html() {
+    const ex = EX();
+    const sc = S.settings.school;
+    if (!sc.name && !ex) return `<div class="head"><div><h1>Welcome</h1><p>This system does everything the SARPS Excel workbook does: register students, enter marks, calculate grades, points, divisions and positions, and print general results, summaries, best/poor lists, subject top-10s, combination analysis, attendance lists, parent SMS and report cards.</p></div></div>
+      <div class="tiles"><div class="tile"><b>1</b><span>Fill in your school details and grading</span><p><a class="btn sm" href="#school">School &amp; grading</a></p></div><div class="tile"><b>2</b><span>Create an exam and its subjects</span><p><button class="btn sm" data-act="newExam">Create exam</button></p></div><div class="tile"><b>3</b><span>Add students and marks — type, paste or upload Excel</span><p><a class="btn sm" href="#data">Import</a></p></div></div>`;
+    if (!ex) return noExam();
+    const r = results();
+    const di = r.divNames;
+    const maxDiv = Math.max(1, ...di.map(d => r.divCount[d].T));
+    const sat = r.sat.length, reg = r.rows.length;
+    const top = r.divCount[di[0]].T + (di[1] ? r.divCount[di[1]].T : 0) + (di[2] ? r.divCount[di[2]].T : 0);
+    const subjRank = r.subStats.filter(s => s.gpa !== null).sort((a, b) => a.pos - b.pos);
+    const mkDone = ex.subjects.map(sb => ({ sb, n: r.rows.filter(x => x.subj[sb.id]).length }));
+    const issues = findIssues().length;
+    const needBk = !S.db && !SESS && (!S.lastBackup || Date.now() - S.lastBackup > 7 * 864e5);
+    return `${needBk ? `<div class="banner warn"><b>Backup reminder:</b> your results are saved only on this device. ${S.lastBackup ? 'Your last backup was more than a week ago.' : 'You have not made a backup yet.'} <a href="#data">Download a backup</a> and keep it safe.</div>` : ''}<div class="head"><div><h1>${esc(examName(ex))}</h1><p>${reg} registered, ${sat} sat the exam. Class average ${f1(r.classAvg)} (${esc(r.classGrade?.g || '-')}), class GPA ${f2(r.classGpa)}.</p></div>
+      <div class="row"><a class="btn" href="#marks">Enter marks</a><a class="btn pri" href="#reports">Print reports</a></div></div>
+      <div class="tiles">
+        <div class="tile"><b>${sat}<small class="muted" style="font-size:16px"> / ${reg}</small></b><span>Candidates who sat</span></div>
+        <div class="tile"><b>${f1(r.classAvg)}</b><span>Class average · grade ${esc(r.classGrade?.g || '-')}</span></div>
+        <div class="tile"><b>${f2(r.classGpa)}</b><span>Class GPA (mean points ÷ ${S.settings.bestN})</span></div>
+        <div class="tile"><b>${top}</b><span>Division I–III${sat ? ` · ${f1(top / sat * 100)}% of those who sat` : ''}</span></div>
+        <div class="tile"><b style="color:${issues ? 'var(--accent)' : 'var(--ok)'}">${issues}</b><span><a href="#checks">Data checks</a> to review</span></div>
+      </div>
+      <div class="two">
+        <div class="card"><h3>Divisions by sex</h3><div class="key"><span><i class="cM"></i>Boys</span><span><i class="cF"></i>Girls</span></div>
+          <div class="bars">${di.map(d => { const c = r.divCount[d]; return `<div class="bar"><span>${d === 'ABS' ? 'Absent' : d === 'INC' ? 'Incomplete' : 'Division ' + esc(d)}</span><div class="tr"><i class="cM" style="width:${c.M / maxDiv * 100}%"></i><i class="cF" style="width:${c.F / maxDiv * 100}%"></i></div><span class="v">${c.T}</span></div>`; }).join('')}</div></div>
+        <div class="card"><h3>Subjects ranked by GPA</h3><p class="small muted" style="margin:4px 0 12px">Lower GPA is better (A = 1 … F = 5).</p>
+          <div class="bars">${subjRank.map(s => `<div class="bar"><span title="${esc(s.sb.name)}">${s.pos}. ${esc(s.sb.short || s.sb.name)}</span><div class="tr"><i style="width:${(5 - s.gpa) / 4 * 100}%;background:var(--brand)"></i></div><span class="v">${f2(s.gpa)}</span></div>`).join('') || '<p class="muted">No marks yet.</p>'}</div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Marks entered per subject</h3><div class="bars" style="margin-top:12px">${mkDone.map(x => `<div class="bar"><span>${esc(x.sb.short || x.sb.name)}</span><div class="tr"><i style="width:${reg ? x.n / reg * 100 : 0}%;background:var(--ok)"></i></div><span class="v">${x.n}/${reg}</span></div>`).join('')}</div></div>`;
+  }
+};
+
+/* ================= SCHOOL & GRADING ================= */
+VIEWS.school = {
+  html() {
+    const s = S.settings;
+    return `<div class="head"><div><h1>School &amp; grading</h1><p>These details print on every result sheet and report card. Grading follows NECTA (CSEE/FTNA); change it only if your school uses a different scale.</p></div></div>
+    <div class="card sec"><h3>School</h3><div class="form">
+      ${inp('settings.school.authority', 'Top title (ministry / authority)')}${inp('settings.school.council', 'District / council')}
+      ${inp('settings.school.name', 'School name')}${inp('settings.school.centre', 'Centre number (e.g. S4612)')}
+      ${inp('settings.school.address', 'Postal address (e.g. S.L.P 60053, Ubungo)')}${inp('settings.school.city', 'Town / region')}
+      ${inp('settings.school.email', 'Email', 'email')}${inp('settings.school.phone', 'Phone (with leading 0)', 'tel')}
+      ${inp('settings.school.head', 'Head of school (name on reports)')}
+    </div></div>
+    <div class="two">
+    <div class="card sec"><h3>Subject grades</h3><table class="t"><thead><tr><th>Grade</th><th class="n">From</th><th class="n">To</th><th class="n">Points</th><th>Remark (Maoni)</th></tr></thead><tbody>
+      ${s.grades.map((g, i) => `<tr><td><b>${esc(g.g)}</b></td><td><input class="mk" type="number" data-g="${i}.min" value="${g.min}"></td><td><input class="mk" type="number" data-g="${i}.max" value="${g.max}"></td><td><input class="mk" type="number" data-g="${i}.pts" value="${g.pts}"></td><td><input data-g="${i}.remark" value="${esc(g.remark)}"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="card sec"><h3>Divisions</h3><table class="t"><thead><tr><th>Division</th><th class="n">From points</th><th class="n">To points</th></tr></thead><tbody>
+      ${s.divisions.map((d, i) => `<tr><td><b>${esc(d.d)}</b></td><td><input class="mk" type="number" data-d="${i}.min" value="${d.min}"></td><td><input class="mk" type="number" data-d="${i}.max" value="${d.max}"></td></tr>`).join('')}
+    </tbody></table>
+    <div class="form" style="margin-top:12px">${inp('settings.bestN', 'Best subjects counted for points', 'number', 'min="1" max="12"')}</div>
+    <p class="small muted">NECTA: best 7 subjects; I 7–17, II 18–21, III 22–25, IV 26–33, 0 34–35.</p>
+    <button class="btn sm" data-act="resetGrading">Restore NECTA grading</button></div></div>
+    <div class="card sec"><h3>Comments printed on report cards</h3><div class="form">
+      ${['A', 'B', 'C', 'low'].map(k => `<label>Class teacher — average grade ${k === 'low' ? 'D or F' : k}<textarea rows="2" data-b="settings.comments.${k}">${esc(s.comments[k])}</textarea></label>`).join('')}
+      <label>Head of school — average at or above pass mark<textarea rows="2" data-b="settings.comments.headPass">${esc(s.comments.headPass)}</textarea></label>
+      <label>Head of school — below pass mark<textarea rows="2" data-b="settings.comments.headFail">${esc(s.comments.headFail)}</textarea></label>
+    </div></div>
+    <div class="card sec"><h3>Behaviour (tabia) grades</h3><div class="form">${s.behaviour.map((b, i) => `<label>Grade ${esc(b.g)}<input data-bh="${i}" value="${esc(b.r)}"></label>`).join('')}</div></div>`;
+  },
+  input(t) {
+    const s = S.settings;
+    if (t.dataset.g) { const [i, k] = t.dataset.g.split('.'); s.grades[i][k] = k === 'remark' ? t.value : Number(t.value); touch('settings/school'); }
+    if (t.dataset.d) { const [i, k] = t.dataset.d.split('.'); s.divisions[i][k] = Number(t.value); touch('settings/school'); }
+    if (t.dataset.bh) { s.behaviour[t.dataset.bh].r = t.value; touch('settings/school'); }
+  },
+  act(a) { if (a === 'resetGrading') { S.settings.grades = clone(Core.DEF_GRADES); S.settings.divisions = clone(Core.DEF_DIVS); S.settings.bestN = 7; touch('settings/school'); render(); toast('NECTA grading restored.'); } }
+};
+
+/* ================= EXAM SETUP ================= */
+VIEWS.exam = {
+  html() {
+    const ex = EX();
+    const subOpts = sel => '<option value="">—</option>' + ex.subjects.map(sb => `<option value="${esc(sb.id)}"${sb.id === sel ? ' selected' : ''}>${esc(sb.short || sb.name)}</option>`).join('');
+    const divOpts = S.settings.divisions.map(d => d.d);
+    return `<div class="head"><div><h1>Exam setup</h1><p>Titles, dates and subjects for <b>${esc(ex.className)} ${esc(ex.title)}</b>. Each exam keeps its own students and marks.</p></div>
+      <div class="row"><button class="btn" data-act="dupExam">Copy to a new exam (same students)</button><button class="btn red" data-act="delExam">Delete exam</button></div></div>
+    <div class="card sec"><h3>Titles &amp; dates</h3><div class="form">
+      ${inp('exam.className', 'Class (e.g. FORM ONE)')}${inp('exam.title', 'Exam title on result sheets')}
+      ${inp('exam.year', 'Year')}${inp('exam.term', 'Term (Muhula)')}
+      <label style="grid-column:1/-1">Report card title (Kiswahili)<input data-b="exam.reportTitle" value="${esc(ex.reportTitle)}"></label>
+      ${inp('exam.closing', 'School closes on', 'date')}${inp('exam.opening', 'School opens on', 'date')}
+      ${inp('exam.classMaster', 'Class master / mistress')}${inp('exam.passMark', 'Pass mark (average)', 'number', 'min="0" max="100"')}
+    </div></div>
+    <div class="card sec"><h3>Marks used</h3>
+      <label class="row" style="gap:8px"><input type="checkbox" data-b="exam.useCA" ${ex.useCA ? 'checked' : ''} style="min-height:auto;width:20px;height:20px"> Combine progress marks (Maendeleo / CA) with the terminal exam</label>
+      ${ex.useCA ? `<div class="form" style="margin-top:10px">${inp('exam.caWeight', 'Weight of progress marks (%)', 'number', 'min="0" max="100"')}</div><p class="small muted">Final mark = CA × ${ex.caWeight}% + exam × ${100 - (Number(ex.caWeight) || 0)}%. A student with only one of the two uses that mark.</p>` : '<p class="small muted">Only the terminal exam mark is used (as in the Excel file).</p>'}
+    </div>
+    <div class="card sec"><h3>Subjects</h3><p class="small muted" style="margin-top:0">The order here is the order on all sheets. Short codes appear in SMS and narrow tables.</p>
+      <div class="scroll"><table class="t"><thead><tr><th>#</th><th>Subject name</th><th>Code</th><th>Subject teacher</th><th></th></tr></thead><tbody>
+      ${ex.subjects.map((sb, i) => `<tr><td>${i + 1}</td><td><input data-sb="${i}.name" value="${esc(sb.name)}"></td><td style="width:110px"><input data-sb="${i}.short" value="${esc(sb.short)}"></td><td><input data-sb="${i}.teacher" value="${esc(sb.teacher)}"></td><td style="white-space:nowrap"><button class="btn sm" data-act="sbUp" data-i="${i}" aria-label="Move up">↑</button> <button class="btn sm red" data-act="sbDel" data-i="${i}">Remove</button></td></tr>`).join('')}
+      </tbody></table></div><p><button class="btn" data-act="sbAdd">+ Add subject</button></p></div>
+    <div class="two">
+    <div class="card sec"><h3>Streams &amp; class teachers</h3><table class="t"><thead><tr><th>Stream</th><th>Class teacher</th><th></th></tr></thead><tbody>
+      ${ex.streams.map((st, i) => `<tr><td style="width:90px"><input data-st="${i}.name" value="${esc(st.name)}"></td><td><input data-st="${i}.teacher" value="${esc(st.teacher)}"></td><td><button class="btn sm red" data-act="stDel" data-i="${i}">Remove</button></td></tr>`).join('')}
+      </tbody></table><p><button class="btn" data-act="stAdd">+ Add stream</button></p><p class="small muted">Report cards print the stream's class teacher; with no stream, the class master's name.</p></div>
+    <div class="card sec"><h3>Best &amp; poor students</h3>
+      <div class="fld">Who counts as a best performer?
+      <select data-b="exam.bestMode"><option value="average"${ex.bestMode === 'average' ? ' selected' : ''}>Average at or above the pass mark (${esc(ex.passMark)})</option><option value="division"${ex.bestMode === 'division' ? ' selected' : ''}>Division</option><option value="grades"${ex.bestMode === 'grades' ? ' selected' : ''}>Number of A, B and C grades</option></select></div>
+      ${ex.bestMode === 'division' ? `<div class="row" style="margin-top:10px">${divOpts.map(d => `<label class="row" style="gap:6px"><input type="checkbox" data-bd="${esc(d)}" ${ex.bestDivs.includes(d) ? 'checked' : ''} style="width:20px;height:20px;min-height:auto"> Division ${esc(d)}</label>`).join('')}</div>` : ''}
+      ${ex.bestMode === 'grades' ? `<div style="display:grid;gap:6px;margin-top:10px">${Core.CRITERIA.map(k => `<label class="row" style="gap:8px"><input type="checkbox" data-cr="${k.id}" ${ex.criteria.includes(k.id) ? 'checked' : ''} style="width:20px;height:20px;min-height:auto"> ${esc(k.label)}</label>`).join('')}<p class="small muted">A student meeting any ticked rule is a best performer.</p></div>` : ''}
+      <p class="small muted">Everyone else who sat goes on the poor-performers list. Absent students are on neither.</p></div></div>
+    <div class="card sec"><h3>Combination analysis</h3><p class="small muted" style="margin-top:0">A student "qualifies" for a combination with grade C or better in all three subjects.</p>
+      <div class="scroll"><table class="t"><thead><tr><th>Code</th><th>Subject 1</th><th>Subject 2</th><th>Subject 3</th><th></th></tr></thead><tbody>
+      ${ex.combos.map((c, i) => `<tr><td style="width:100px"><input data-cb="${i}" value="${esc(c.code)}"></td>${[0, 1, 2].map(k => `<td><select data-cs="${i}.${k}">${subOpts(c.subs[k])}</select></td>`).join('')}<td><button class="btn sm red" data-act="cbDel" data-i="${i}">Remove</button></td></tr>`).join('')}
+      </tbody></table></div><p><button class="btn" data-act="cbAdd">+ Add combination</button></p></div>
+    <div class="card sec"><h3>Instructions to students (Maagizo) &amp; parent SMS</h3><div class="form">
+      ${ex.maagizo.map((m, i) => `<label>Aje na (${['i', 'ii', 'iii', 'iv'][i]})<input data-mg="${i}" value="${esc(m)}"></label>`).join('')}
+      <label style="grid-column:1/-1">SMS template — placeholders: {name} {exam} {avg} {grade} {div} {points} {pos} {of} {subjects} {opening} {school}<textarea rows="3" data-b="exam.sms">${esc(ex.sms)}</textarea></label>
+    </div></div>`;
+  },
+  input(t) {
+    const ex = EX();
+    if (t.dataset.sb) { const [i, k] = t.dataset.sb.split('.'); ex.subjects[i][k] = t.value; touchExam(); }
+    if (t.dataset.st) { const [i, k] = t.dataset.st.split('.'); const old = ex.streams[i].name; ex.streams[i][k] = t.value; if (k === 'name') ex.students.forEach(s => { if (s.stream === old) s.stream = t.value; }); touchExam(); }
+    if (t.dataset.cb !== undefined && t.tagName === 'INPUT') { ex.combos[t.dataset.cb].code = t.value; touchExam(); }
+    if (t.dataset.mg !== undefined) { ex.maagizo[t.dataset.mg] = t.value; touchExam(); }
+  },
+  change(t) {
+    const ex = EX();
+    if (t.dataset.b === 'exam.useCA' || t.dataset.b === 'exam.bestMode') render();
+    if (t.dataset.bd) { ex.bestDivs = ex.bestDivs.filter(d => d !== t.dataset.bd); if (t.checked) ex.bestDivs.push(t.dataset.bd); touchExam(); }
+    if (t.dataset.cr) { const id = Number(t.dataset.cr); ex.criteria = ex.criteria.filter(d => d !== id); if (t.checked) ex.criteria.push(id); touchExam(); }
+    if (t.dataset.cs) { const [i, k] = t.dataset.cs.split('.'); ex.combos[i].subs[k] = t.value; touchExam(); }
+  },
+  async act(a, b) {
+    const ex = EX(), i = Number(b.dataset.i);
+    if (a === 'sbAdd') { let id = 'S' + uid().slice(0, 4).toUpperCase(); ex.subjects.push({ id, name: 'NEW SUBJECT', short: 'NEW', teacher: '' }); }
+    if (a === 'sbUp' && i > 0) { [ex.subjects[i - 1], ex.subjects[i]] = [ex.subjects[i], ex.subjects[i - 1]]; }
+    if (a === 'sbDel') {
+      const sb = ex.subjects[i]; const n = Object.keys(MK()[sb.id] || {}).length;
+      if (!await confirmBox(`Remove ${sb.name}${n ? ` and its ${n} marks` : ''}?`, 'Remove')) return;
+      ex.subjects.splice(i, 1); delete MK()[sb.id]; touchMarks(sb.id); ex.combos.forEach(c => c.subs = c.subs.map(x => x === sb.id ? '' : x));
+    }
+    if (a === 'stAdd') ex.streams.push({ name: String.fromCharCode(65 + ex.streams.length), teacher: '' });
+    if (a === 'stDel') ex.streams.splice(i, 1);
+    if (a === 'cbAdd') ex.combos.push({ code: 'NEW', subs: ['', '', ''] });
+    if (a === 'cbDel') ex.combos.splice(i, 1);
+    if (a === 'dupExam') {
+      const copy = clone(ex); const base = { ...copy, id: uid(), created: Date.now(), title: copy.title + ' (copy)' };
+      base.students = copy.students.map(s => ({ ...s }));
+      createExam(base); return;
+    }
+    if (a === 'delExam') {
+      if (!await confirmBox(`Delete "${ex.className} ${ex.title} ${ex.year}" with all its students and marks? This cannot be undone.`, 'Delete exam')) return;
+      const id = ex.id; const sbs = ex.subjects.map(s => s.id);
+      delete S.exams[id]; touch('exams/' + id); sbs.forEach(s => touch(`exams/${id}/marks/${s}`)); touch(`exams/${id}/extra/behaviour`);
+      delete S.marks[id]; delete S.beh[id]; S.cur = latestExam(); S.watching = null; watchExam(); render(); return;
+    }
+    touchExam(); render();
+  }
+};
+
+/* ================= STUDENTS ================= */
+VIEWS.students = {
+  html() {
+    const ex = EX(); const q = (S.ui.sq || '').toLowerCase();
+    const r = results();
+    const rows = r.rows.filter(x => !q || x.name.toLowerCase().includes(q) || x.examNo.toLowerCase().includes(q));
+    const stOpts = sel => '<option value="">—</option>' + ex.streams.map(st => `<option${st.name === sel ? ' selected' : ''}>${esc(st.name)}</option>`).join('');
+    return `<div class="head"><div><h1>Students</h1><p>${ex.students.length} registered · ${r.sex.M} boys, ${r.sex.F} girls. Exam numbers follow this order (${esc(S.settings.school.centre || 'centre')}/0001…).</p></div>
+      <div class="row"><input type="search" placeholder="Search name or number" data-x="sq" value="${esc(S.ui.sq || '')}" style="width:220px"><button class="btn" data-act="sortAZ">Sort A–Z</button><button class="btn pri" data-act="add">+ Add student</button></div></div>
+      <div class="card sec"><h3>Quick add</h3><p class="small muted" style="margin-top:0">Paste names from Excel or Word — one student per line: <i>FIRST MIDDLE SURNAME</i>, optionally followed by a tab and sex (M/F), stream and phone.</p>
+      <textarea id="bulk" rows="3" style="width:100%" placeholder="AISHA ISSA MASIMBILA&#9;F&#9;A&#9;0713..."></textarea><p><button class="btn" data-act="bulk">Add these students</button></p></div>
+      <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>First name</th><th>Middle name</th><th>Surname</th><th>Sex</th><th>Stream</th><th>Parent phone</th><th class="n">Subjects</th><th></th></tr></thead><tbody>
+      ${rows.map(x => `<tr data-id="${esc(x.s.id)}"><td>${esc(x.examNo)}</td><td><input data-s="first" value="${esc(x.s.first)}"></td><td><input data-s="middle" value="${esc(x.s.middle)}"></td><td><input data-s="last" value="${esc(x.s.last)}"></td>
+        <td style="width:80px"><select data-s="sex"><option value=""></option><option${x.sex === 'M' ? ' selected' : ''}>M</option><option${x.sex === 'F' ? ' selected' : ''}>F</option></select></td>
+        <td style="width:90px"><select data-s="stream">${stOpts(x.s.stream)}</select></td><td style="width:150px"><input type="tel" data-s="phone" value="${esc(x.s.phone)}"></td><td class="n">${x.n}</td>
+        <td><button class="btn sm red" data-act="del">Delete</button></td></tr>`).join('') || `<tr><td colspan="9" class="empty">No students yet. Add them here, paste a list above, or <a href="#data">import from Excel</a>.</td></tr>`}
+      </tbody></table></div>`;
+  },
+  input(t) {
+    if (t.dataset.x === 'sq') { S.ui.sq = t.value; clearTimeout(S.ui.sqT); S.ui.sqT = setTimeout(() => { render(); const i = $('[data-x=sq]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); return; }
+    const tr = t.closest('tr[data-id]'); if (!tr || !t.dataset.s) return;
+    const s = EX().students.find(x => x.id === tr.dataset.id);
+    s[t.dataset.s] = t.dataset.s === 'phone' ? t.value.trim() : t.value.toUpperCase(); touchExam();
+  },
+  async act(a, b) {
+    const ex = EX();
+    if (a === 'add') { ex.students.push({ id: uid(), first: '', middle: '', last: '', sex: '', stream: '', phone: '' }); S.ui.sq = ''; touchExam(); render(); const ins = $$('tr[data-id] input[data-s=first]'); ins[ins.length - 1]?.focus(); return; }
+    if (a === 'sortAZ') { if (!await confirmBox('Sort students alphabetically? Exam numbers will be re-assigned in the new order.', 'Sort A–Z')) return; ex.students.sort((x, y) => Core.fullName(x).localeCompare(Core.fullName(y))); touchExam(); render(); return; }
+    if (a === 'del') {
+      const id = b.closest('tr').dataset.id; const s = ex.students.find(x => x.id === id);
+      if (!await confirmBox(`Delete ${Core.fullName(s) || 'this student'} and all their marks?`, 'Delete')) return;
+      ex.students = ex.students.filter(x => x.id !== id);
+      Object.entries(MK()).forEach(([sid, m]) => { if (m[id]) { delete m[id]; touchMarks(sid); } });
+      if (BH()[id]) { delete BH()[id]; touchBeh(); }
+      touchExam(); render(); return;
+    }
+    if (a === 'bulk') {
+      const lines = $('#bulk').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean); let n = 0;
+      lines.forEach(l => {
+        const parts = l.split(/\t|;|,/).map(x => x.trim());
+        const nm = parts[0].toUpperCase().split(/\s+/);
+        const s = { id: uid(), first: nm[0] || '', middle: nm.length > 2 ? nm.slice(1, -1).join(' ') : '', last: nm.length > 1 ? nm[nm.length - 1] : '', sex: (parts[1] || '').toUpperCase().slice(0, 1), stream: parts[2] || '', phone: parts[3] || '' };
+        if (!['M', 'F'].includes(s.sex)) s.sex = '';
+        ex.students.push(s); n++;
+      });
+      touchExam(); render(); toast(`${n} students added.`);
+    }
+  }
+};
+
+/* ================= MARKS ================= */
+VIEWS.marks = {
+  html() {
+    const ex = EX(); const r = results();
+    const mode = S.ui.mmode || 'grid';
+    const stF = S.ui.mst || '';
+    const rows = r.rows.filter(x => !stF || x.stream === stF);
+    const tabs = `<div class="row"><select data-x="mmode"><option value="grid"${mode === 'grid' ? ' selected' : ''}>All subjects (class sheet)</option><option value="one"${mode === 'one' ? ' selected' : ''}>One subject at a time</option></select>
+      ${ex.streams.length ? `<select data-x="mst"><option value="">All streams</option>${ex.streams.map(s => `<option${s.name === stF ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}</div>`;
+    if (!ex.students.length) return `<div class="head"><div><h1>Enter marks</h1></div></div><div class="card empty">Add students first on the <a href="#students">Students</a> page, or <a href="#data">import</a> them with their marks.</div>`;
+    if (mode === 'one') {
+      const sid = S.ui.msub && ex.subjects.find(s => s.id === S.ui.msub) ? S.ui.msub : ex.subjects[0]?.id;
+      const sb = ex.subjects.find(s => s.id === sid);
+      const st = r.subStats.find(s => s.sb.id === sid);
+      return `<div class="head"><div><h1>Enter marks — ${esc(sb?.name || '')}</h1><p>Type a mark from 0 to 100 and press Enter to move down. Leave blank if the student did not sit this subject. ${st ? `${st.n} entered · average ${f1(st.avg)} · GPA ${f2(st.gpa)}` : ''}</p></div>${tabs}</div>
+        <div class="row" style="margin-bottom:12px"><select data-x="msub">${ex.subjects.map(s => `<option value="${esc(s.id)}"${s.id === sid ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><span class="muted small">Teacher: ${esc(sb?.teacher || '—')}</span></div>
+        <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>Name</th><th>Sex</th><th>Stream</th>${ex.useCA ? '<th class="n">Progress (CA)</th>' : ''}<th class="n">Terminal exam</th>${ex.useCA ? '<th class="n">Final</th>' : ''}<th>Grade</th><th class="n">Position</th></tr></thead><tbody>
+        ${rows.map(x => { const e = (MK()[sid] || {})[x.s.id] || {}; const v = x.subj[sid]; return `<tr data-id="${esc(x.s.id)}"><td>${esc(x.examNo)}</td><td>${esc(x.name)}</td><td>${esc(x.sex)}</td><td>${esc(x.stream)}</td>${ex.useCA ? `<td class="n"><input class="mk" inputmode="decimal" data-m="${esc(sid)}" data-k="ca" value="${esc(e.ca ?? '')}"></td>` : ''}<td class="n"><input class="mk" inputmode="decimal" data-m="${esc(sid)}" data-k="ex" value="${esc(e.ex ?? '')}"></td>${ex.useCA ? `<td class="n" data-o="f">${v ? v.m : ''}</td>` : ''}<td data-o="g" class="g-${v ? v.g : ''}">${v ? v.g : ''}</td><td class="n" data-o="p">${v ? v.pos + '/' + v.of : ''}</td></tr>`; }).join('')}
+        </tbody></table></div>`;
+    }
+    return `<div class="head"><div><h1>Enter marks</h1><p>Terminal exam marks for every subject. Enter moves down a column; Tab moves across. Averages, points and divisions update as you type.${ex.useCA ? ' Progress (CA) marks are entered in "One subject at a time".' : ''}</p></div>${tabs}</div>
+      <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>Name</th><th>Sex</th>${ex.subjects.map(s => `<th class="n" title="${esc(s.name)}">${esc(s.short || s.name)}</th>`).join('')}<th class="n">Avg</th><th class="n">Pts</th><th>Div</th><th class="n">Pos</th></tr></thead><tbody>
+      ${rows.map(x => `<tr data-id="${esc(x.s.id)}"><td>${esc(x.examNo)}</td><td style="white-space:nowrap">${esc(x.name)}</td><td>${esc(x.sex)}</td>${ex.subjects.map(s => { const e = (MK()[s.id] || {})[x.s.id] || {}; return `<td><input class="mk" inputmode="decimal" data-m="${esc(s.id)}" data-k="ex" value="${esc(e.ex ?? '')}" aria-label="${esc(s.short)} ${esc(x.name)}"></td>`; }).join('')}<td class="n" data-o="avg">${f1(x.avg)}</td><td class="n" data-o="pts">${x.aggt ?? ''}</td><td data-o="div">${esc(x.div)}</td><td class="n" data-o="pos">${x.pos ?? ''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  },
+  input(t) {
+    if (!t.dataset.m) return;
+    const id = t.closest('tr').dataset.id, sid = t.dataset.m, k = t.dataset.k;
+    const raw = t.value.trim(); const n = Core.num(raw);
+    const bad = raw !== '' && (n === null || n < 0 || n > 100);
+    t.classList.toggle('bad', bad);
+    if (bad) return;
+    const m = MK(); const col = m[sid] || (m[sid] = {});
+    const e = col[id] || (col[id] = {});
+    if (n === null) delete e[k]; else e[k] = n;
+    if (e.ca === undefined && e.ex === undefined) delete col[id];
+    touchMarks(sid);
+    // refresh computed cells of this row only
+    const r = results(); const x = r.rows.find(z => z.s.id === id); const tr = t.closest('tr');
+    const set = (o, v) => { const c = tr.querySelector(`[data-o=${o}]`); if (c) c.textContent = v; };
+    set('avg', f1(x.avg)); set('pts', x.aggt ?? ''); set('div', x.div); set('pos', x.pos ?? '');
+    const v = x.subj[sid]; set('f', v ? v.m : ''); set('g', v ? v.g : ''); set('p', v ? v.pos + '/' + v.of : '');
+    const g = tr.querySelector('[data-o=g]'); if (g) g.className = 'g-' + (v ? v.g : '');
+  },
+  change(t) {
+    if (t.dataset.x) { S.ui[t.dataset.x] = t.value; render(); }
+  },
+  key(e) {
+    if (S.view !== 'marks' || e.key !== 'Enter' || !e.target.dataset.m) return;
+    e.preventDefault();
+    const td = e.target.closest('td'); const idx = [...td.parentNode.children].indexOf(td);
+    let tr = td.parentNode;
+    tr = e.shiftKey ? tr.previousElementSibling : tr.nextElementSibling;
+    const next = tr && tr.children[idx]?.querySelector('input'); if (next) { next.focus(); next.select(); }
+  }
+};
+
+/* ================= BEHAVIOUR ================= */
+VIEWS.behaviour = {
+  html() {
+    const ex = EX(); const r = results(); const bg = S.settings.behaviour;
+    return `<div class="head"><div><h1>Behaviour &amp; notes</h1><p>Behaviour grade (tabia) and an optional note from the class teacher. Both print on the report card. Keep notes under 85 characters so they fit on one line.</p></div>
+      <div class="row"><select id="allBeh">${bg.map(b => `<option>${esc(b.g)}</option>`).join('')}</select><button class="btn" data-act="setAll">Give everyone this grade</button></div></div>
+      <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>Name</th><th>Stream</th><th style="width:110px">Tabia</th><th>Class teacher's note</th><th class="n">Letters</th></tr></thead><tbody>
+      ${r.rows.map(x => `<tr data-id="${esc(x.s.id)}"><td>${esc(x.examNo)}</td><td style="white-space:nowrap">${esc(x.name)}</td><td>${esc(x.stream)}</td><td><select data-t><option value=""></option>${bg.map(b => `<option${b.g === x.tabia ? ' selected' : ''}>${esc(b.g)}</option>`).join('')}</select></td><td><input data-n value="${esc(x.note)}" maxlength="160"></td><td class="n" data-o="c">${x.note.length || ''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  },
+  input(t) {
+    const tr = t.closest('tr[data-id]'); if (!tr) return;
+    const b = BH(); const e = b[tr.dataset.id] || (b[tr.dataset.id] = {});
+    if (t.dataset.t !== undefined) e.t = t.value;
+    if (t.dataset.n !== undefined) { e.n = t.value; const c = tr.querySelector('[data-o=c]'); c.textContent = t.value.length || ''; c.style.color = t.value.length > 85 ? 'var(--accent)' : ''; }
+    touchBeh();
+  },
+  act(a) {
+    if (a === 'setAll') { const g = $('#allBeh').value; const b = BH(); EX().students.forEach(s => { (b[s.id] || (b[s.id] = {})).t = g; }); touchBeh(); render(); }
+  }
+};
+
+/* ================= RESULTS (screen) ================= */
+VIEWS.results = {
+  html() {
+    const ex = EX(); const r = results();
+    const q = (S.ui.rq || '').toLowerCase(), stF = S.ui.rst || '', ord = S.ui.rord || 'pos';
+    let rows = r.rows.filter(x => (!q || x.name.toLowerCase().includes(q)) && (!stF || x.stream === stF));
+    if (ord === 'pos') rows = r.sorted.filter(x => rows.includes(x));
+    return `<div class="head"><div><h1>Results</h1><p>Class average <b>${f1(r.classAvg)}</b> (${esc(r.classGrade?.g || '-')}), GPA <b>${f2(r.classGpa)}</b>. ${r.divNames.map(d => `<span class="chip">${d === 'ABS' ? 'ABS' : d === 'INC' ? 'INC' : 'Div ' + esc(d)}: ${r.divCount[d].T}</span>`).join(' ')}</p></div>
+      <div class="row"><input type="search" placeholder="Search" data-x="rq" value="${esc(S.ui.rq || '')}" style="width:180px">
+      <select data-x="rord"><option value="pos"${ord === 'pos' ? ' selected' : ''}>By position</option><option value="reg"${ord === 'reg' ? ' selected' : ''}>By exam number</option></select>
+      ${ex.streams.length ? `<select data-x="rst"><option value="">All streams</option>${ex.streams.map(s => `<option${s.name === stF ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}</div></div>
+      <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>Sex</th><th>Name</th><th>Stream</th>${ex.subjects.map(s => `<th class="n" title="${esc(s.name)}">${esc(s.short || s.name)}</th>`).join('')}<th class="n">Total</th><th class="n">Average</th><th>Grade</th><th class="n">Points</th><th>Division</th><th class="n">Position</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${esc(x.examNo)}</td><td>${esc(x.sex)}</td><td style="white-space:nowrap">${esc(x.name)}</td><td>${esc(x.stream)}</td>${ex.subjects.map(s => { const v = x.subj[s.id]; return `<td class="n">${v ? `${v.m} <span class="g-${v.g}">${v.g}</span>` : ''}</td>`; }).join('')}<td class="n">${x.n ? x.total : ''}</td><td class="n">${f1(x.avg)}</td><td>${esc(x.avgGrade?.g || '')}</td><td class="n">${x.aggt ?? ''}</td><td>${x.div === 'ABS' ? '<span class="chip red">ABS</span>' : esc(x.div)}</td><td class="n">${x.pos ?? ''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  },
+  input(t) { if (t.dataset.x === 'rq') { S.ui.rq = t.value; clearTimeout(S.ui.rqT); S.ui.rqT = setTimeout(() => { render(); const i = $('[data-x=rq]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); } },
+  change(t) { if (t.dataset.x && t.dataset.x !== 'rq') { S.ui[t.dataset.x] = t.value; render(); } }
+};
+
+/* ================= CHECKS ================= */
+function findIssues() {
+  const ex = EX(); if (!ex) return [];
+  const r = results(); const out = [];
+  const add = (hi, title, detail, link) => out.push({ hi, title, detail, link });
+  const g = S.settings.divisions;
+  for (let i = 1; i < g.length; i++) if (g[i].min !== g[i - 1].max + 1) add(true, `Division limits have a gap or overlap between ${g[i - 1].d} and ${g[i].d}`, `${g[i - 1].d} ends at ${g[i - 1].max}, ${g[i].d} starts at ${g[i].min}.`, '#school');
+  const nd = JSON.stringify(g.map(d => [d.min, d.max])) !== JSON.stringify(Core.DEF_DIVS.map(d => [d.min, d.max]));
+  if (nd) add(false, 'Division limits differ from NECTA', 'NECTA uses I 7–17, II 18–21, III 22–25, IV 26–33, 0 34–35.', '#school');
+  const names = {};
+  r.rows.forEach(x => { const k = x.name; if (k) (names[k] = names[k] || []).push(x); });
+  Object.entries(names).filter(([, v]) => v.length > 1).forEach(([k, v]) => add(true, `Duplicate student: ${k}`, `Appears ${v.length} times (${v.map(x => x.examNo + (x.sex ? ' ' + x.sex : '') + (x.n ? `, ${x.n} subjects` : ', no marks')).join('; ')}).`, '#students'));
+  const noSex = r.rows.filter(x => !x.sex); if (noSex.length) add(true, `${noSex.length} students have no sex recorded`, noSex.slice(0, 8).map(x => x.name).join(', '), '#students');
+  const noName = r.rows.filter(x => !x.s.first || !x.s.last); if (noName.length) add(false, `${noName.length} students are missing a first name or surname`, noName.slice(0, 8).map(x => x.examNo).join(', '), '#students');
+  if (ex.streams.length) { const ns = r.rows.filter(x => !x.stream); if (ns.length) add(false, `${ns.length} students have no stream`, 'Report cards then show the class master instead of the stream\'s class teacher, and no stream position.', '#students'); }
+  if (!ex.classMaster && !ex.streams.some(s => s.teacher)) add(true, 'No class teacher name', 'Report cards would print a blank class teacher name.', '#exam');
+  const abs = r.rows.filter(x => x.n === 0); if (abs.length) add(false, `${abs.length} students have no marks at all (shown as ABS)`, abs.map(x => x.name).join(', '), '#marks');
+  const inc = r.rows.filter(x => x.div === 'INC'); if (inc.length) add(true, `${inc.length} students have fewer than ${S.settings.bestN} subjects (INC, no division)`, inc.map(x => `${x.name} (${x.n})`).join(', '), '#marks');
+  r.subStats.forEach(s => {
+    if (s.n && s.n < r.sat.length * 0.6) add(false, `${s.sb.name}: only ${s.n} of ${r.sat.length} candidates have marks`, 'Check whether marks are still missing, or whether the subject is optional.', '#marks');
+    const vals = r.rows.filter(x => x.subj[s.sb.id]).map(x => x.subj[s.sb.id].m);
+    const cnt = {}; vals.forEach(v => cnt[v] = (cnt[v] || 0) + 1);
+    Object.entries(cnt).forEach(([v, c]) => { if (c >= 10 && c >= vals.length * 0.15) add(false, `${s.sb.name}: ${c} students have exactly ${v}`, 'Make sure this is a real score and not a filler for "not marked".', '#marks'); });
+  });
+  const noPhone = r.rows.filter(x => !x.s.phone).length; if (noPhone && noPhone === r.rows.length) add(false, 'No parent phone numbers', 'Parent SMS messages will have no number to send to.', '#students');
+  else if (noPhone) add(false, `${noPhone} students have no parent phone`, '', '#students');
+  const bad = r.rows.filter(x => x.s.phone && !/^(\+?255|0)\d{9}$/.test(x.s.phone.replace(/\s/g, ''))); if (bad.length) add(false, `${bad.length} phone numbers do not look like Tanzanian numbers`, bad.slice(0, 6).map(x => `${x.name}: ${x.s.phone}`).join('; '), '#students');
+  const longNotes = r.rows.filter(x => x.note.length > 85); if (longNotes.length) add(false, `${longNotes.length} behaviour notes are longer than 85 letters`, 'They may wrap onto two lines on the report card.', '#behaviour');
+  if (!ex.closing || !ex.opening) add(false, 'School closing or opening date is missing', 'These print on every report card.', '#exam');
+  if (!S.settings.school.name) add(true, 'School name is missing', '', '#school');
+  return out;
+}
+VIEWS.checks = {
+  html() {
+    const is = findIssues();
+    return `<div class="head"><div><h1>Checks</h1><p>Problems that would make results or report cards wrong. Red items should be fixed before printing.</p></div></div>
+      <div class="card">${is.length ? is.map(i => `<div class="issue ${i.hi ? 'hi' : ''}"><span class="ic">${i.hi ? '!' : '?'}</span><div><b>${esc(i.title)}</b>${i.detail ? `<div class="small muted">${esc(i.detail)}</div>` : ''}<a class="small" href="${i.link}">Fix this</a></div></div>`).join('') : '<p class="empty">No problems found.</p>'}</div>`;
+  }
+};
+
+/* ================= REPORTS ================= */
+const REPORTS = [
+  ['gen-grades', 'General results — grades only', 'Landscape class sheet'],
+  ['gen-marks', 'General results — marks only', 'Landscape class sheet'],
+  ['gen-both', 'General results — marks & grades', 'Landscape class sheet'],
+  ['sorted', 'Sorted list', 'By position'],
+  ['summary', 'Results summary', 'Subjects by grade & sex, divisions'],
+  ['summary-t', 'Summary with teachers', 'Pass/fail % and teacher names'],
+  ['best', 'Best performed students', 'Using exam criteria'],
+  ['poor', 'Poor performed students', 'Everyone else who sat'],
+  ['bestlast', 'Best & last 10', 'Top and bottom of the class'],
+  ['subj-best', 'Subject best 10', 'Top 10 in every subject'],
+  ['subj-last', 'Subject last 10', 'Bottom 10 in every subject'],
+  ['combos', 'Combination analysis', 'Grade C or better in 3 subjects'],
+  ['cards', 'Student report cards', 'Kiswahili, one per page'],
+  ['isal', 'Subject attendance list (ISAL)', 'Blank list to collect scores'],
+  ['sms', 'SMS to parents', 'Messages and numbers'],
+];
+const P_ = {
+  head(title, land) {
+    const sc = S.settings.school;
+    return `<div class="hd">${sc.authority ? `<div class="t1">${esc(sc.authority)}</div>` : ''}${sc.council ? `<div class="t1">${esc(sc.council)}</div>` : ''}<div class="t3">${esc(sc.name)}</div>
+      <div class="sm">${esc([sc.address, sc.city].filter(Boolean).join(', '))}${sc.email ? ' · Email: ' + esc(sc.email) : ''}${sc.phone ? ' · Simu: ' + esc(sc.phone) : ''}</div>
+      ${title ? `<div class="tt">${esc(title)}</div>` : ''}</div>`;
+  },
+  examTitle() { return examName(EX()); },
+  divTable(r) {
+    const d = r.divNames;
+    return `<table><tr><th class="l">SEX</th>${d.map(x => `<th>${x === '0' ? 'DIV 0' : esc(x)}</th>`).join('')}<th>TOTAL</th></tr>
+      ${['M', 'F', 'T'].map(k => `<tr><td class="l"><b>${k === 'T' ? 'TOTAL' : k}</b></td>${d.map(x => `<td>${r.divCount[x][k]}</td>`).join('')}<td><b>${r.sex[k]}</b></td></tr>`).join('')}</table>`;
+  },
+  classLine(r) { return `<div class="info"><span><b>Class average:</b> ${f1(r.classAvg)} &nbsp; <b>Grade:</b> ${esc(r.classGrade?.g || '-')}</span><span><b>Class GPA:</b> ${f2(r.classGpa)}</span><span><b>Sat:</b> ${r.sat.length} of ${r.rows.length}</span></div>`; },
+  subjStats(r, ex) {
+    return `<table><tr><th class="l">SUBJECT</th>${ex.subjects.map(s => `<th>${esc(s.short || s.name)}</th>`).join('')}</tr>
+      ${[['Sat', s => s.n], ['Largest score', s => s.max ?? ''], ['Smallest score', s => s.min ?? ''], ['Average', s => f1(s.avg)], ['GPA', s => f2(s.gpa)], ['Position', s => s.pos ? `${s.pos}/${r.subStats.filter(z => z.pos).length}` : '']].map(([l, fn]) => `<tr><td class="l"><b>${l}</b></td>${r.subStats.map(s => `<td>${fn(s)}</td>`).join('')}</tr>`).join('')}</table>`;
+  },
+  general(r, ex, mode, list, title) {
+    const cols = ex.subjects;
+    const sub = mode === 'both' ? '<th>M</th><th>G</th>' : '';
+    return `<div class="pg">${P_.head(title || P_.examTitle())}${P_.classLine(r)}${P_.divTable(r)}${P_.subjStats(r, ex)}
+      <table><tr><th rowspan="${mode === 'both' ? 2 : 1}">EXAM NO</th><th rowspan="${mode === 'both' ? 2 : 1}">SEX</th><th class="l" rowspan="${mode === 'both' ? 2 : 1}">CANDIDATE NAME</th>${ex.streams.length ? `<th rowspan="${mode === 'both' ? 2 : 1}">STR</th>` : ''}${cols.map(s => `<th ${mode === 'both' ? 'colspan="2"' : ''}>${esc(s.short || s.name)}</th>`).join('')}<th rowspan="${mode === 'both' ? 2 : 1}">AVG</th><th rowspan="${mode === 'both' ? 2 : 1}">AGGT</th><th rowspan="${mode === 'both' ? 2 : 1}">DIV</th><th rowspan="${mode === 'both' ? 2 : 1}">POS</th></tr>
+      ${mode === 'both' ? `<tr>${cols.map(() => sub).join('')}</tr>` : ''}
+      ${(list || r.rows).map(x => `<tr><td>${esc(x.examNo)}</td><td>${esc(x.sex)}</td><td class="l">${esc(x.name)}</td>${ex.streams.length ? `<td>${esc(x.stream)}</td>` : ''}${cols.map(s => { const v = x.subj[s.id]; if (mode === 'grades') return `<td>${v ? v.g : ''}</td>`; if (mode === 'marks') return `<td>${v ? v.m : ''}</td>`; return `<td>${v ? v.m : ''}</td><td>${v ? v.g : ''}</td>`; }).join('')}<td>${f1(x.avg)}</td><td>${x.aggt ?? (x.n ? '' : '--')}</td><td>${esc(x.div)}</td><td>${x.pos ?? '--'}</td></tr>`).join('')}</table>
+      ${P_.signs(ex)}</div>`;
+  },
+  signs(ex) { return `<div class="sig"><span>Class master: ${esc(ex.classMaster || '')} ______________</span><span>Academic master: ______________</span><span>Head of school: ${esc(S.settings.school.head || '')} ______________</span></div>`; },
+  summary(r, ex, withT) {
+    const G = S.settings.grades;
+    if (withT) {
+      const failG = G[G.length - 1].g;
+      return `<div class="pg">${P_.head('SUBJECTS RESULTS SUMMARY — ' + P_.examTitle())}
+      <table><tr><th rowspan="2">NO</th><th class="l" rowspan="2">SUBJECT</th>${G.map(g => `<th colspan="2">${esc(g.g)}</th>`).join('')}<th colspan="2">PASS (${esc(G[0].g)}–${esc(G[G.length - 2]?.g || '')})</th><th colspan="2">FAIL (${esc(failG)})</th><th rowspan="2">SAT</th><th rowspan="2">GPA</th><th rowspan="2">POS</th><th class="l" rowspan="2">TEACHER</th></tr>
+      <tr>${G.map(() => '<th>No</th><th>%</th>').join('')}<th>No</th><th>%</th><th>No</th><th>%</th></tr>
+      ${r.subStats.map((s, i) => `<tr><td>${i + 1}</td><td class="l">${esc(s.sb.name)}</td>${G.map(g => `<td>${s.cnt[g.g].T}</td><td>${s.n ? f1(s.cnt[g.g].T / s.n * 100) : ''}</td>`).join('')}<td>${s.pass}</td><td>${s.n ? f1(s.pass / s.n * 100) : ''}</td><td>${s.fail}</td><td>${s.n ? f1(s.fail / s.n * 100) : ''}</td><td>${s.n}</td><td>${f2(s.gpa)}</td><td>${s.pos ?? ''}</td><td class="l">${esc(s.sb.teacher)}</td></tr>`).join('')}</table>
+      ${P_.divPct(r)}${P_.signs(ex)}</div>`;
+    }
+    return `<div class="pg">${P_.head('SUBJECTS RESULTS SUMMARY — ' + P_.examTitle())}
+      <table><tr><th rowspan="2">NO</th><th class="l" rowspan="2">SUBJECT</th>${G.map(g => `<th colspan="3">${esc(g.g)}</th>`).join('')}<th rowspan="2">SAT</th><th rowspan="2">GPA</th><th rowspan="2">POS</th></tr>
+      <tr>${G.map(() => '<th>M</th><th>F</th><th>T</th>').join('')}</tr>
+      ${r.subStats.map((s, i) => `<tr><td>${i + 1}</td><td class="l">${esc(s.sb.name)}</td>${G.map(g => `<td>${s.cnt[g.g].M}</td><td>${s.cnt[g.g].F}</td><td><b>${s.cnt[g.g].T}</b></td>`).join('')}<td>${s.n}</td><td>${f2(s.gpa)}</td><td>${s.pos ?? ''}</td></tr>`).join('')}</table>
+      <div class="two"><div><h4>Subject averages</h4><table><tr><th>NO</th><th class="l">SUBJECT</th><th>AVERAGE</th><th>GRADE</th></tr>${r.subStats.map((s, i) => `<tr><td>${i + 1}</td><td class="l">${esc(s.sb.name)}</td><td>${f1(s.avg)}</td><td>${esc(s.avgGrade?.g || '')}</td></tr>`).join('')}</table>${P_.classLine(r)}</div>
+      <div><h4>Divisions</h4>${P_.divPct(r)}</div></div>${P_.signs(ex)}</div>`;
+  },
+  divPct(r) {
+    const d = r.divNames; const T = r.sex;
+    return `<table><tr><th rowspan="2">DIV</th><th colspan="2">BOYS</th><th colspan="2">GIRLS</th><th colspan="2">TOTAL</th></tr><tr><th>No</th><th>%</th><th>No</th><th>%</th><th>No</th><th>%</th></tr>
+      ${d.map(x => { const c = r.divCount[x]; return `<tr><td><b>${esc(x)}</b></td><td>${c.M}</td><td>${T.M ? f1(c.M / T.M * 100) : ''}</td><td>${c.F}</td><td>${T.F ? f1(c.F / T.F * 100) : ''}</td><td><b>${c.T}</b></td><td>${T.T ? f1(c.T / T.T * 100) : ''}</td></tr>`; }).join('')}
+      <tr><td><b>TOTAL</b></td><td>${T.M}</td><td>100.0</td><td>${T.F}</td><td>100.0</td><td><b>${T.T}</b></td><td>100.0</td></tr></table>
+      <p class="sm">Percentages are of all registered boys, girls and students respectively.</p>`;
+  },
+  topList(r, ex, list, title) {
+    return `<table><tr><th>NO</th><th>EXAM NO</th><th>SEX</th><th class="l">CANDIDATE NAME</th>${ex.streams.length ? '<th>STR</th>' : ''}${ex.subjects.map(s => `<th>${esc(s.short || s.name)}</th>`).join('')}<th>AVG</th><th>AGGT</th><th>DIV</th><th>POS</th></tr>
+      ${list.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.examNo)}</td><td>${esc(x.sex)}</td><td class="l">${esc(x.name)}</td>${ex.streams.length ? `<td>${esc(x.stream)}</td>` : ''}${ex.subjects.map(s => `<td>${x.subj[s.id] ? x.subj[s.id].g : ''}</td>`).join('')}<td>${f1(x.avg)}</td><td>${x.aggt ?? ''}</td><td>${esc(x.div)}</td><td>${x.pos}</td></tr>`).join('') || `<tr><td colspan="99">No students in this list.</td></tr>`}</table>`;
+  },
+  bestPoor(r, ex, best) {
+    const list = best ? r.best : r.poor;
+    const ttl = best ? 'THE BEST PERFORMED STUDENTS' : 'THE POOR PERFORMED STUDENTS';
+    const crit = ex.bestMode === 'average' ? `Criterion: average ${best ? 'at or above' : 'below'} ${ex.passMark}` : ex.bestMode === 'division' ? `Criterion: division ${best ? '' : 'not '}in ${ex.bestDivs.join(', ')}` : `Criterion: ${best ? 'meets' : 'does not meet'} any of — ${Core.CRITERIA.filter(k => ex.criteria.includes(k.id)).map(k => k.label).join('; ')}`;
+    const c = { M: list.filter(x => x.sex === 'M').length, F: list.filter(x => x.sex === 'F').length };
+    return `<div class="pg">${P_.head(ttl + ' — ' + P_.examTitle())}<div class="info"><span>${esc(crit)}</span><span><b>Boys:</b> ${c.M} &nbsp; <b>Girls:</b> ${c.F} &nbsp; <b>Total:</b> ${list.length}</span></div>${P_.topList(r, ex, list)}${P_.signs(ex)}</div>`;
+  },
+  subjTop(r, ex, best) {
+    return `<div class="pg">${P_.head(`STUDENTS SUBJECT ${best ? 'BEST' : 'LAST'} 10 — ` + P_.examTitle())}
+      ${ex.subjects.map(s => {
+        let t = r.rows.filter(x => x.subj[s.id]).sort((a, b) => best ? b.subj[s.id].m - a.subj[s.id].m : a.subj[s.id].m - b.subj[s.id].m);
+        const cut = t[9] ? t[9].subj[s.id].m : null;
+        t = t.filter((x, i) => i < 10 || x.subj[s.id].m === cut);
+        return `<h4>${esc(s.name)}${s.teacher ? ` — ${esc(s.teacher)}` : ''}</h4><table><tr><th>EXAM NO</th><th>SEX</th><th class="l">CANDIDATE NAME</th>${ex.streams.length ? '<th>STR</th>' : ''}<th>SCORE</th><th>GRADE</th><th>SUBJ POS</th><th>AGGT</th><th>DIV</th><th>POS</th></tr>
+        ${t.map(x => `<tr><td>${esc(x.examNo)}</td><td>${esc(x.sex)}</td><td class="l">${esc(x.name)}</td>${ex.streams.length ? `<td>${esc(x.stream)}</td>` : ''}<td>${x.subj[s.id].m}</td><td>${x.subj[s.id].g}</td><td>${x.subj[s.id].pos}</td><td>${x.aggt ?? ''}</td><td>${esc(x.div)}</td><td>${x.pos}</td></tr>`).join('') || '<tr><td colspan="10">No marks</td></tr>'}</table>`;
+      }).join('')}</div>`;
+  },
+  combos(r, ex) {
+    const cs = r.combos;
+    return `<div class="pg">${P_.head('INDIVIDUAL STUDENT COMBINATION ANALYSIS — ' + P_.examTitle())}
+      <table><tr><th>EXAM NO</th><th class="l">CANDIDATE NAME</th><th>SEX</th>${cs.map(c => `<th>${esc(c.code)}</th>`).join('')}<th>No. OF COMB</th><th>CHANCE</th></tr>
+      ${r.sat.map(x => `<tr><td>${esc(x.examNo)}</td><td class="l">${esc(x.name)}</td><td>${esc(x.sex)}</td>${x.combos.map(c => `<td${c.ok ? ' style="font-weight:700"' : ''}>${c.gs.join('')}${c.ok ? ' ✓' : ''}</td>`).join('')}<td>${x.comboOk}</td><td>${x.comboOk ? '✓' : 'X'}</td></tr>`).join('')}</table>
+      <table><tr><th class="l">COMBINATION</th>${cs.map(c => `<th>${esc(c.code)}</th>`).join('')}</tr><tr><td class="l"><b>Students qualifying</b></td>${cs.map((c, i) => `<td>${r.sat.filter(x => x.combos[i].ok).length}</td>`).join('')}</tr></table>
+      <p class="sm">Letters show the grades in the three subjects of each combination; ✓ = C or better in all three.</p></div>`;
+  },
+  card(x, r, ex) {
+    const sc = S.settings.school;
+    const bh = S.settings.behaviour.find(b => b.g === x.tabia);
+    const st = ex.streams.find(s => s.name === x.stream);
+    const teacher = (st && st.teacher) || ex.classMaster || '';
+    const mg = ex.maagizo.filter(Boolean);
+    return `<div class="pg">${P_.head(joinT(ex.reportTitle, ex.className, ex.year))}
+      <div class="info"><span><b>KWA MZAZI WA:</b> ${esc(x.name)}</span><span><b>Namba:</b> ${esc(x.examNo)}</span><span><b>Mkondo:</b> ${esc(x.stream || '—')}</span><span><b>Jinsia:</b> ${esc(x.sex)}</span></div>
+      <table><tr><th>NO</th><th class="l">SOMO</th><th>ALAMA ZA MAENDELEO</th><th>MUHULA</th><th>WASTANI</th><th>NAFASI</th><th>KATI YA</th><th>DARAJA</th><th class="l">MAONI</th></tr>
+      ${ex.subjects.map((s, i) => { const v = x.subj[s.id]; return `<tr><td>${i + 1}</td><td class="l">${esc(s.name)}</td><td>${v && v.ca !== null && ex.useCA ? v.ca : ''}</td><td>${v && v.ex !== null ? v.ex : ''}</td><td>${v ? v.m : ''}</td><td>${v ? v.pos : ''}</td><td>${v ? v.of : ''}</td><td>${v ? v.g : ''}</td><td class="l">${v ? esc(v.remark) : ''}</td></tr>`; }).join('')}</table>
+      <div class="blk"><b>A. Tathmini ya ufaulu:</b> Jumla ya alama zake <b>${x.n ? x.total : '-'}</b> &nbsp; Wastani wa alama zake <b>${f1(x.avg) || '-'}</b> (${esc(x.avgGrade?.g || '-')})<br>
+      Nafasi yake ya ufaulu: amekuwa wa <b>${x.pos ?? '-'}</b> kati ya wanafunzi <b>${r.sat.length}</b> darasani${x.streamPos ? `; amekuwa wa <b>${x.streamPos}</b> kati ya <b>${r.streamCount[x.stream]}</b> katika mkondo wake wa ${esc(x.stream)}` : ''}.<br>
+      DIVISION: <b>${esc(x.div)}</b> &nbsp; POINTS: <b>${x.aggt ?? '-'}</b></div>
+      <div class="blk"><b>B. Tabia:</b> Wastani wa tabia yake ni daraja <b>${esc(x.tabia || '—')}</b>${bh ? ` (${esc(bh.r)})` : ''}. ${esc(x.note)}</div>
+      <div class="sig"><span>Jina la mwalimu wa darasa: <b>${esc(teacher)}</b></span><span>Sahihi: ________________</span></div>
+      <div class="blk">Maoni ya mwalimu wa darasa: ${esc(Core.classTeacherComment(x, S.settings))}</div>
+      <div class="two"><div><b>C. Viwango vya alama</b><table><tr><th>Alama</th><th>Daraja</th><th class="l">Maoni</th></tr>${S.settings.grades.map(g => `<tr><td>${g.min}–${g.max}</td><td>${esc(g.g)}</td><td class="l">${esc(g.remark)}</td></tr>`).join('')}</table></div>
+      <div><b>Viwango vya Division</b><table><tr><th>Pointi</th><th>Division</th></tr>${S.settings.divisions.map(d => `<tr><td>${d.min}–${d.max}</td><td>${esc(d.d)}</td></tr>`).join('')}</table></div></div>
+      <div class="blk"><b>D. Maagizo muhimu:</b> Shule imefungwa tarehe <b>${esc(dmy(ex.closing) || '__________')}</b> na itafunguliwa tarehe <b>${esc(dmy(ex.opening) || '__________')}</b>.${mg.length ? `<br>Ataporudi shuleni aje na: ${mg.map((m, i) => `(${['i', 'ii', 'iii', 'iv'][i]}) ${esc(m)}`).join(' ')}` : ''}</div>
+      <div class="sig"><span>Jina la Mkuu wa Shule: <b>${esc(sc.head || '')}</b></span><span>Sahihi na muhuri: ________________</span></div>
+      <div class="blk">Maoni ya Mkuu wa Shule: ${esc(Core.headComment(x, ex, S.settings))}</div>
+      <div style="border-top:1px dashed #000;margin-top:8px;padding-top:6px"><b>Maoni ya mzazi/mlezi:</b><div class="line"></div><div class="line"></div>
+      <div class="sig"><span>Jina la mwanafunzi: ${esc(x.name)}</span><span>Kidato: ${esc(ex.className)}</span></div>
+      <div class="sig"><span>Jina la mzazi/mlezi: ____________________</span><span>Sahihi: __________</span><span>Tarehe: __________</span></div></div></div>`;
+  },
+  isal(r, ex, sid, withScores) {
+    const s = ex.subjects.find(z => z.id === sid);
+    return `<div class="pg">${P_.head('INDIVIDUAL SUBJECT ATTENDANCE LIST')}
+      <div class="info"><span><b>Examination:</b> ${esc(P_.examTitle())}</span><span><b>Subject:</b> ${esc(s?.name || '')}</span><span><b>Date:</b> ______________</span></div>
+      <table><tr><th>NO</th><th>EXAM NO</th><th>SEX</th>${ex.streams.length ? '<th>STR</th>' : ''}<th class="l">CANDIDATE NAME</th><th>SCORE</th><th>SIGNATURE</th></tr>
+      ${r.rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.examNo)}</td><td>${esc(x.sex)}</td>${ex.streams.length ? `<td>${esc(x.stream)}</td>` : ''}<td class="l">${esc(x.name)}</td><td style="width:70px">${withScores && x.subj[sid] ? x.subj[sid].m : ''}</td><td style="width:110px"></td></tr>`).join('')}</table>
+      <div class="sig"><span>Subject teacher: ${esc(s?.teacher || '')} ______________</span><span>Invigilator: ______________</span></div></div>`;
+  }
+};
+function buildReport(id, opt) {
+  const ex = EX(), r = results();
+  const stF = opt.stream;
+  const filt = list => stF ? list.filter(x => x.stream === stF) : list;
+  const rr = stF ? { ...r, rows: filt(r.rows), sat: filt(r.sat), best: filt(r.best), poor: filt(r.poor), sorted: filt(r.sorted) } : r;
+  switch (id) {
+    case 'gen-grades': return { land: true, html: P_.general(r, ex, 'grades', rr.rows) };
+    case 'gen-marks': return { land: true, html: P_.general(r, ex, 'marks', rr.rows) };
+    case 'gen-both': return { land: true, html: P_.general(r, ex, 'both', rr.rows) };
+    case 'sorted': return { land: true, html: P_.general(r, ex, 'both', rr.sorted, 'SORTED LIST — ' + P_.examTitle()) };
+    case 'summary': return { land: true, html: P_.summary(r, ex, false) };
+    case 'summary-t': return { land: true, html: P_.summary(r, ex, true) };
+    case 'best': return { land: true, html: P_.bestPoor(rr, ex, true) };
+    case 'poor': return { land: true, html: P_.bestPoor(rr, ex, false) };
+    case 'bestlast': { const s = rr.sorted.filter(x => x.n); return { land: true, html: `<div class="pg">${P_.head('BEST AND LAST 10 — ' + P_.examTitle())}<h4>BEST 10 STUDENTS</h4>${P_.topList(r, ex, s.slice(0, 10))}<h4>LAST 10 STUDENTS</h4>${P_.topList(r, ex, s.slice(-10))}${P_.signs(ex)}</div>` }; }
+    case 'subj-best': return { land: false, html: P_.subjTop(rr, ex, true) };
+    case 'subj-last': return { land: false, html: P_.subjTop(rr, ex, false) };
+    case 'combos': return { land: true, html: P_.combos(rr, ex) };
+    case 'cards': {
+      let list = rr.rows.filter(x => opt.who === 'all' ? x.n > 0 : x.s.id === opt.who);
+      return { land: false, html: list.map(x => P_.card(x, r, ex)).join('') || '<p>No student selected.</p>' };
+    }
+    case 'isal': return { land: false, html: (opt.sub === '__all' ? ex.subjects.map(s => s.id) : [opt.sub || ex.subjects[0]?.id]).map(sid => P_.isal(rr, ex, sid, opt.scores)).join('') };
+    case 'sms': return { land: false, sms: true, html: '' };
+  }
+  return { html: '' };
+}
+VIEWS.reports = {
+  html() {
+    const ex = EX(); const r = results();
+    const id = S.ui.rep || 'gen-both';
+    const o = S.ui.ropt || (S.ui.ropt = { who: 'all', sub: ex.subjects[0]?.id, stream: '', scores: false });
+    const opts = [];
+    if (ex.streams.length && !['summary', 'summary-t'].includes(id)) opts.push(`<label class="fld">Stream<select data-o="stream"><option value="">All streams</option>${ex.streams.map(s => `<option${s.name === o.stream ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`);
+    if (id === 'cards') opts.push(`<label class="fld">Student<select data-o="who"><option value="all">All students who sat (${r.sat.length})</option>${r.rows.map(x => `<option value="${esc(x.s.id)}"${x.s.id === o.who ? ' selected' : ''}>${esc(x.examNo)} ${esc(x.name)}</option>`).join('')}</select></label>`);
+    if (id === 'isal') opts.push(`<label class="fld">Subject<select data-o="sub"><option value="__all"${o.sub === '__all' ? ' selected' : ''}>All subjects</option>${ex.subjects.map(s => `<option value="${esc(s.id)}"${s.id === o.sub ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label><label class="row" style="gap:6px;align-self:end"><input type="checkbox" data-o="scores" ${o.scores ? 'checked' : ''} style="width:20px;height:20px;min-height:auto"> Fill in scores</label>`);
+    const rep = buildReport(id, o);
+    let body;
+    if (rep.sms) {
+      const tpl = ex.sms || SMS_TPL;
+      const list = r.rows.filter(x => x.n > 0 && (!o.stream || x.stream === o.stream));
+      S.ui.smsList = list.map(x => ({ x, t: Core.sms(x, r, ex, S.settings, tpl) }));
+      body = `<p class="small muted">Edit the wording in <a href="#exam">Exam setup</a>. Messages over 160 letters are sent as two SMS. Download the CSV to load into a bulk-SMS service.</p>
+        <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>Name</th><th>Phone</th><th>Message</th><th class="n">Letters</th></tr></thead><tbody>${S.ui.smsList.map(({ x, t }) => `<tr><td>${esc(x.examNo)}</td><td style="white-space:nowrap">${esc(x.name)}</td><td>${esc(x.s.phone || '—')}</td><td>${esc(t)}</td><td class="n" style="${t.length > 160 ? 'color:var(--accent)' : ''}">${t.length}</td></tr>`).join('')}</tbody></table></div>`;
+    } else body = `<div class="paperWrap"><div class="paper ${rep.land ? 'land' : ''}" id="paper">${rep.html}</div></div>`;
+    return `<div class="head"><div><h1>Reports &amp; printing</h1><p>Choose a report and check the preview. <b>Print / Save PDF</b> opens the printer window (choose "Save as PDF" to keep a copy); you can also download a printable file or the Excel workbook.</p></div></div>
+      <div class="rlist">${REPORTS.map(([k, t, d]) => `<button data-act="pick" data-k="${k}" class="${k === id ? 'on' : ''}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
+      <div class="row" style="margin-bottom:12px;align-items:end">${opts.join('')}<span class="grow"></span>
+      ${rep.sms ? `<button class="btn" data-act="copySms">Copy all messages</button><button class="btn pri" data-act="smsCsv">Download CSV</button>` : `<button class="btn" data-act="xlsx">Excel (all sheets)</button><button class="btn" data-act="print">Download printable file</button><button class="btn pri" data-act="printNow">Print / Save PDF</button>`}</div>
+      ${body}`;
+  },
+  change(t) {
+    if (t.dataset.o) { const o = S.ui.ropt; o[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value; render(); }
+  },
+  async act(a, b) {
+    const ex = EX();
+    if (a === 'pick') { S.ui.rep = b.dataset.k; render(); return; }
+    if (a === 'printNow') {
+      const id = S.ui.rep || 'gen-both'; const rep = buildReport(id, S.ui.ropt);
+      printNow(printDoc(REPORTS.find(x => x[0] === id)[1], rep.html, rep.land, true));
+      return;
+    }
+    if (a === 'print') {
+      const id = S.ui.rep || 'gen-both'; const rep = buildReport(id, S.ui.ropt);
+      const name = REPORTS.find(x => x[0] === id)[1];
+      await download(`${fileBase()} ${name}.html`, printDoc(name, rep.html, rep.land));
+    }
+    if (a === 'xlsx') await exportXlsx();
+    if (a === 'copySms') { try { await navigator.clipboard.writeText(S.ui.smsList.map(({ x, t }) => `${x.s.phone || ''}\t${t}`).join('\n')); toast('Messages copied.'); } catch (e) { toast('Copy was blocked — use Download CSV instead.'); } }
+    if (a === 'smsCsv') await download(`${fileBase()} SMS.csv`, csv([['EXAM NO', 'NAME', 'PHONE', 'MESSAGE', 'LETTERS'], ...S.ui.smsList.map(({ x, t }) => [x.examNo, x.name, x.s.phone || '', t, t.length])]));
+  }
+};
+const fileBase = () => { const ex = EX(); return examName(ex).replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80); };
+function printNow(doc) {
+  try {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.append(f);
+    f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Printing is blocked here — use "Download printable file".'); } setTimeout(() => f.remove(), 60000); }, 500);
+  } catch (e) { toast('Printing is blocked here — use "Download printable file".'); }
+}
+function printDoc(title, html, land, noAuto) {
+  const css = [...document.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).filter(t => t.includes('.paper')).join('\n'); } catch (e) { return ''; } }).join('\n');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}
+  @page{size:A4 ${land ? 'landscape' : 'portrait'};margin:8mm}
+  body{margin:0;background:#8a93a6}.paper{margin:12px auto}
+  @media print{body{background:#fff}.paper{box-shadow:none;margin:0;padding:0;width:auto}.paper .pg{border:0;margin:0}.bar{display:none}}
+  .bar{font:14px sans-serif;text-align:center;padding:10px;background:#1D3557;color:#fff}.bar button{font:inherit;padding:6px 14px;margin-left:8px}
+  </style></head><body><div class="bar">${esc(title)} <button onclick="print()">Print / Save as PDF</button></div><div class="paper ${land ? 'land' : ''}">${html}</div>
+  ${noAuto ? '' : '<script>setTimeout(function(){try{print()}catch(e){}},600)<\/script>'}</body></html>`;
+}
+const csv = rows => '﻿' + rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+async function download(filename, data) {
+  if (!S.dl) {
+    try { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Download started.'); }
+    catch (e) { toast('Downloads are not available here. Open the page in a browser.'); }
+    return;
+  }
+  try { await S.dl.save({ filename, data }); }
+  catch (e) {
+    const m = { declined: 'Download cancelled.', rate_limited: 'Please wait a moment and try again.', host_unavailable: 'This app cannot save files — open the page in a browser or on a computer.' };
+    toast(m[e && e.code] || 'Could not save the file (' + (e && e.code || 'error') + ').');
+  }
+}
+async function needX() {
+  for (let i = 0; i < 50 && !window.XLSX; i++) await new Promise(r => setTimeout(r, 200));
+  if (!window.XLSX) { toast('The Excel library did not load. Check your internet connection.'); return false; }
+  return true;
+}
+async function exportXlsx() {
+  if (!await needX()) return;
+  const ex = EX(), r = results(), wb = XLSX.utils.book_new();
+  const sh = (name, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name.slice(0, 31));
+  const hdr = ['EXAM NO', 'SEX', 'CANDIDATE NAME', 'STREAM'];
+  const main = list => [hdr.concat(ex.subjects.flatMap(s => [s.name, 'GRADE'])).concat(['TOTAL', 'AVERAGE', 'GRADE', 'AGGT', 'DIVISION', 'POSITION']),
+    ...list.map(x => [x.examNo, x.sex, x.name, x.stream].concat(ex.subjects.flatMap(s => x.subj[s.id] ? [x.subj[s.id].m, x.subj[s.id].g] : ['', ''])).concat([x.n ? x.total : '', x.avg === null ? '' : Math.round(x.avg * 100) / 100, x.avgGrade?.g || '', x.aggt ?? '', x.div, x.pos ?? '']))];
+  sh('Marks & Grades', main(r.rows));
+  sh('Sorted', main(r.sorted));
+  sh('Subject summary', [['NO', 'SUBJECT', 'TEACHER'].concat(S.settings.grades.flatMap(g => [g.g + ' M', g.g + ' F', g.g + ' T'])).concat(['SAT', 'PASS', 'FAIL', 'AVERAGE', 'GPA', 'POSITION']),
+    ...r.subStats.map((s, i) => [i + 1, s.sb.name, s.sb.teacher].concat(S.settings.grades.flatMap(g => [s.cnt[g.g].M, s.cnt[g.g].F, s.cnt[g.g].T])).concat([s.n, s.pass, s.fail, s.avg === null ? '' : Math.round(s.avg * 100) / 100, s.gpa === null ? '' : Math.round(s.gpa * 1e4) / 1e4, s.pos ?? '']))]);
+  sh('Divisions', [['DIVISION', 'BOYS', 'GIRLS', 'TOTAL', '% OF REGISTERED'], ...r.divNames.map(d => [d, r.divCount[d].M, r.divCount[d].F, r.divCount[d].T, r.sex.T ? Math.round(r.divCount[d].T / r.sex.T * 1000) / 10 : '']), ['TOTAL', r.sex.M, r.sex.F, r.sex.T, 100], [], ['Class average', Math.round(r.classAvg * 100) / 100, r.classGrade?.g || ''], ['Class GPA', Math.round(r.classGpa * 1e4) / 1e4]]);
+  sh('Best students', main(r.best));
+  sh('Poor students', main(r.poor));
+  sh('Combinations', [['EXAM NO', 'NAME', 'SEX'].concat(r.combos.map(c => c.code)).concat(['No. OF COMB']), ...r.sat.map(x => [x.examNo, x.name, x.sex].concat(x.combos.map(c => c.gs.join('') + (c.ok ? ' ✓' : ''))).concat([x.comboOk]))]);
+  sh('SMS', [['EXAM NO', 'NAME', 'PHONE', 'MESSAGE'], ...r.rows.filter(x => x.n).map(x => [x.examNo, x.name, x.s.phone || '', Core.sms(x, r, ex, S.settings, ex.sms || SMS_TPL)])]);
+  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  await download(`${fileBase()} RESULTS.xlsx`, new Blob([out]));
+}
+
+/* ================= IMPORT / EXPORT ================= */
+VIEWS.data = {
+  html() {
+    const ex = EX();
+    return `<div class="head"><div><h1>Import / export</h1><p>Bring in students and marks from Excel or CSV — including the SARPS workbook you already use — and keep backups.</p></div></div>
+      <div class="two">
+      <div class="card sec"><h3>Import students &amp; marks</h3>
+        <p class="small muted">Accepted: <b>(1)</b> a SARPS workbook (.xlsx) — the REGISTRATION sheet is read, MTT/MDT become progress marks and TERM the exam mark; <b>(2)</b> any sheet whose first row has the headings FIRST NAME, MIDDLE NAME, SURNAME (or NAME), SEX, STREAM, PHONE and one column per subject (name or code). A column headed "<i>SUBJECT</i> CA" holds progress marks.</p>
+        <div class="fld">Into
+          <select id="impTo">${ex ? `<option value="cur">This exam (${esc(ex.className)} ${esc(ex.title)})</option>` : ''}<option value="new">A new exam</option></select></div>
+        <div class="fld" style="margin-top:8px">If a student is already registered (same full name)
+          <select id="impMode"><option value="merge">Update their marks</option><option value="replace">Replace the whole class list</option></select></div>
+        <p><input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.csv"></p>
+        <details><summary>…or paste rows copied from Excel</summary><textarea id="impPaste" rows="6" style="width:100%;margin-top:8px" placeholder="FIRST NAME&#9;MIDDLE NAME&#9;SURNAME&#9;SEX&#9;MATHEMATICS&#9;BIOLOGY…"></textarea><button class="btn" data-act="paste">Import pasted rows</button></details>
+        <div id="impMsg" class="small" style="margin-top:8px"></div>
+        <p><button class="btn sm" data-act="tpl" ${ex ? '' : 'disabled'}>Download a blank template for this exam</button></p></div>
+      <div class="card sec"><h3>Export &amp; backup</h3>
+        <p><button class="btn" data-act="xlsxAll" ${ex ? '' : 'disabled'}>Download results workbook (.xlsx)</button></p>
+        <p class="small muted">Marks &amp; grades, sorted list, subject summary, divisions, best/poor, combinations and SMS — one sheet each.</p>
+        <p><button class="btn" data-act="backup">Download full backup (.json)</button></p>
+        <p class="small muted">Everything: school settings, every exam, marks and behaviour notes. Keep it safe; you can restore it here.</p>
+        <p><label class="btn">Restore a backup<input type="file" id="restore" accept=".json" hidden></label></p></div></div>
+      ${accountCard()}<div class="card"><h3>Where your data is kept</h3><p class="small muted" style="margin-bottom:0">${S.db ? 'Saved online with this page, so it is the same on every device. Teachers you share it with as Contributor or Editor can enter marks too; changes from others appear automatically. A copy is also kept in this browser.' : SESS ? 'Your results are saved on this device at once and in your private online account whenever there is internet, so the same data appears on your phone and computer after you sign in. Only you can see it. A copy is kept online every day (Online history). You can still download a backup file at any time.' : 'Everything is saved on this device only — nothing is sent to the internet. Download a backup after each work session and keep it on a flash disk, Google Drive or WhatsApp; to move to another phone or computer, restore that backup there.'}${S.lastBackup ? ` <b>Last backup: ${esc(new Date(S.lastBackup).toLocaleString())}.</b>` : ' <b>No backup yet.</b>'}</p></div>`;
+  },
+  async change(t) {
+    if (t.id === 'impFile' && t.files[0]) {
+      if (!await needX()) return;
+      const buf = await t.files[0].arrayBuffer();
+      let wb; try { wb = XLSX.read(buf, { type: 'array' }); } catch (e) { msg('That file could not be read as Excel or CSV.'); return; }
+      doImport(wb, t.files[0].name); t.value = '';
+    }
+    if (t.id === 'restore' && t.files[0]) {
+      cloudKeep('Before restoring a backup file');
+      try {
+        const j = JSON.parse(await t.files[0].text());
+        if (!j.settings || !j.exams) throw 0;
+        if (!await confirmBox('Restore this backup? Exams with the same name in the backup will overwrite the ones here.', 'Restore')) return;
+        S.settings = { ...defaultSettings(), ...j.settings }; touch('settings/school');
+        Object.entries(j.exams).forEach(([id, ex]) => { S.exams[id] = ex; S.marks[id] = (j.marks || {})[id] || {}; S.beh[id] = (j.beh || {})[id] || {}; touch('exams/' + id); ex.subjects.forEach(s => touch(`exams/${id}/marks/${s.id}`)); touch(`exams/${id}/extra/behaviour`); });
+        S.cur = Object.keys(j.exams)[0] || S.cur; S.watching = null; watchExam(); render(); toast('Backup restored.');
+      } catch (e) { toast('This is not a backup file from this system.'); }
+      t.value = '';
+    }
+  },
+  async act(a) {
+    if (a === 'paste') {
+      const txt = $('#impPaste').value; if (!txt.trim()) return;
+      cloudKeep('Before importing pasted rows');
+      const aoa = txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t'));
+      importRows(aoa, 'pasted rows');
+    }
+    if (a === 'tpl') {
+      if (!await needX()) return;
+      const ex = EX(); const wb = XLSX.utils.book_new();
+      const head = ['FIRST NAME', 'MIDDLE NAME', 'SURNAME', 'SEX', 'STREAM', 'PHONE'].concat(ex.subjects.map(s => s.name)).concat(ex.useCA ? ex.subjects.map(s => s.name + ' CA') : []);
+      const rows = ex.students.map(s => [s.first, s.middle, s.last, s.sex, s.stream, s.phone]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...rows]), 'Students');
+      await download(`${fileBase()} TEMPLATE.xlsx`, new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })]));
+    }
+    if (a === 'xlsxAll') await exportXlsx();
+    if (a === 'syncNow') { await syncNow(); render(); toast(statusText()); return; }
+    if (a === 'history') return historyView();
+    if (a === 'pwChange') return pwChange();
+    if (a === 'signOut') return signOut();
+    if (a === 'backup') { S.lastBackup = Date.now(); try { localStorage.setItem('srs-lastBackup', String(S.lastBackup)); } catch (e) { } }
+    if (a === 'backup') await download(`Results backup ${today()}.json`, JSON.stringify({ app: 'school-results', v: 1, settings: S.settings, exams: S.exams, marks: S.marks, beh: S.beh }, null, 1));
+  }
+};
+const msg = t => { const m = $('#impMsg'); if (m) m.textContent = t; toast(t); };
+const norm = s => String(s ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+function doImport(wb, fname) {
+  cloudKeep('Before importing ' + fname);
+  const reg = wb.SheetNames.find(n => norm(n) === 'REGISTRATION');
+  if (reg) return importSarps(wb, wb.Sheets[reg], fname);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  importRows(XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }), fname);
+}
+function targetExam(cb) {
+  const to = $('#impTo')?.value || 'new';
+  if (to === 'new' || !EX()) { const ex = newExam({ subjects: [], combos: [] }); S.exams[ex.id] = ex; S.marks[ex.id] = {}; S.beh[ex.id] = {}; S.cur = ex.id; S.watching = null; watchExam(); }
+  return EX();
+}
+function subjectFor(ex, name) {
+  const n = norm(name).replace(/^BUSS?INESS/, 'BUSINESS');
+  let sb = ex.subjects.find(s => norm(s.name).replace(/^BUSS?INESS/, 'BUSINESS') === n || norm(s.short) === n);
+  if (!sb) {
+    const words = n.split(' ').filter(w => !/^(YA|NA|AND|OF|IN|WA)$/.test(w));
+    const short = KNOWN_CODES[n] || (words.length > 1 ? words.map(w => w[0]).join('') : n.slice(0, 5));
+    let id = short.replace(/[^A-Z0-9]/g, '') || 'S' + uid().slice(0, 4);
+    while (ex.subjects.some(s => s.id === id)) id += 'X';
+    sb = { id, name: n.replace(/^BUSSINESS/, 'BUSINESS'), short, teacher: '' }; ex.subjects.push(sb);
+  }
+  return sb;
+}
+function mergeStudents(ex, incoming) {
+  const mode = $('#impMode')?.value || 'merge';
+  const m = S.marks[ex.id] || (S.marks[ex.id] = {});
+  if (mode === 'replace') { ex.students = []; Object.keys(m).forEach(k => { m[k] = {}; touch(`exams/${ex.id}/marks/${k}`); }); }
+  let added = 0, updated = 0, marksN = 0;
+  // match only against students registered before this import, so duplicates inside the file stay visible in Checks
+  const before = new Map(); ex.students.forEach(x => { const k = norm(Core.fullName(x)); if (!before.has(k)) before.set(k, x); });
+  incoming.forEach(inc => {
+    const key = norm(Core.fullName(inc));
+    let s = mode === 'merge' && before.get(key);
+    if (s) before.delete(key);
+    if (s) { updated++; ['sex', 'stream', 'phone'].forEach(k => { if (inc[k]) s[k] = inc[k]; }); }
+    else { s = { id: uid(), first: inc.first, middle: inc.middle, last: inc.last, sex: inc.sex, stream: inc.stream, phone: inc.phone }; ex.students.push(s); added++; }
+    Object.entries(inc.marks).forEach(([sid, e]) => { (m[sid] || (m[sid] = {}))[s.id] = e; marksN++; });
+  });
+  if (!ex.combos.length) ex.combos = DEF_COMBOS.filter(([, s]) => s.every(x => ex.subjects.some(z => z.id === x))).map(([code, subs]) => ({ code, subs }));
+  ex.streams = ex.streams.filter(st => st.teacher || ex.students.some(s => s.stream === st.name));
+  [...new Set(ex.students.map(s => s.stream).filter(Boolean))].forEach(n => { if (!ex.streams.some(st => st.name === n)) ex.streams.push({ name: n, teacher: '' }); });
+  touch('exams/' + ex.id); ex.subjects.forEach(sb => touch(`exams/${ex.id}/marks/${sb.id}`));
+  return { added, updated, marksN };
+}
+function cleanSex(v) { const s = norm(v); if (s.startsWith('F') || s === 'KE' || s.startsWith('MWANAMKE') || s.startsWith('GIRL')) return 'F'; if (s.startsWith('M') || s === 'ME' || s.startsWith('BOY')) return 'M'; return ''; }
+function cleanPhone(v) { let s = String(v ?? '').replace(/[^\d+]/g, ''); if (/^[67]\d{8}$/.test(s)) s = '0' + s; return s; }
+function importSarps(wb, ws, fname) {
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+  const H = aoa[17] || [], SUBH = aoa[19] || [];
+  const ex = targetExam();
+  const cols = [];
+  SUBH.forEach((v, c) => { if (norm(v) === 'TERM' && H[c - 2]) cols.push({ c, sb: subjectFor(ex, H[c - 2]) }); });
+  // school details from the hidden SARPS sheet when present
+  const sp = wb.Sheets['SARPS'];
+  if (sp) {
+    const g = a => sp[a] ? sp[a].v : '';
+    const sc = S.settings.school;
+    sc.authority = sc.authority || g('N5'); sc.council = sc.council || g('N6'); sc.name = sc.name || g('N7');
+    sc.head = sc.head || g('N9'); sc.address = sc.address || g('AC9'); sc.city = sc.city || g('AC10'); sc.email = sc.email || g('N11');
+    sc.phone = sc.phone || cleanPhone(g('N12')); ex.classMaster = ex.classMaster || g('N8');
+    if (g('N15')) ex.title = String(g('N15')).replace(/\s+/g, ' ').trim();
+    if (g('N14')) ex.reportTitle = String(g('N14')).replace(/\s+/g, ' ').trim();
+    touch('settings/school');
+  }
+  const cn = aoa[15] && aoa[15][8]; if (cn && !S.settings.school.centre) { S.settings.school.centre = String(cn); touch('settings/school'); }
+  const inc = [];
+  for (let r = 20; r < aoa.length; r++) {
+    const row = aoa[r]; if (!row) continue;
+    const first = norm(row[3]), middle = norm(row[4]), last = norm(row[5]);
+    if (!first && !last) continue;
+    const marks = {};
+    cols.forEach(({ c, sb }) => {
+      const t = Core.num(row[c]), a = Core.num(row[c - 2]), b = Core.num(row[c - 1]);
+      const caV = [a, b].filter(x => x !== null); const e = {};
+      if (t !== null) e.ex = t; if (caV.length) e.ca = Math.round(caV.reduce((x, y) => x + y, 0) / caV.length);
+      if (Object.keys(e).length) marks[sb.id] = e;
+    });
+    inc.push({ first, middle, last, sex: cleanSex(row[6]), stream: norm(row[2]), phone: cleanPhone(row[1]), marks });
+  }
+  if (inc.some(s => Object.values(s.marks).some(e => e.ca !== undefined))) ex.useCA = true;
+  const res = mergeStudents(ex, inc);
+  // behaviour grades and notes from the TABIA sheet (column B name, E grade, F note)
+  const tb = wb.Sheets['TABIA'];
+  if (tb) {
+    const ta = XLSX.utils.sheet_to_json(tb, { header: 1, defval: '', raw: true });
+    const bh = S.beh[ex.id] || (S.beh[ex.id] = {}); const used = new Set();
+    ta.slice(10).forEach(row => {
+      const nm = norm(row[1]); const g = norm(row[4]); const n = String(row[5] || '').trim();
+      if (!nm || (!g && !n)) return;
+      const s = ex.students.find(x => !used.has(x.id) && norm(Core.fullName(x)) === nm); if (!s) return;
+      used.add(s.id); bh[s.id] = { t: g.slice(0, 1), n };
+    });
+    touch(`exams/${ex.id}/extra/behaviour`);
+  }
+  render(); msg(`Imported from ${fname}: ${res.added} students added, ${res.updated} updated, ${res.marksN} marks in ${cols.length} subjects.`);
+}
+function importRows(aoa, fname) {
+  if (!aoa.length) { msg('The sheet is empty.'); return; }
+  let hi = aoa.findIndex(r => r.some(c => /NAME|JINA|SURNAME/i.test(String(c))));
+  if (hi < 0) { msg('No heading row found. The first row needs headings such as FIRST NAME, SURNAME, SEX and the subject names.'); return; }
+  const H = aoa[hi].map(norm);
+  const find = (...re) => H.findIndex(h => re.some(r => r.test(h)));
+  const cF = find(/^FIRST/, /^JINA LA KWANZA/), cM = find(/^MIDDLE/, /^JINA LA KATI/), cL = find(/^SURNAME/, /^LAST/, /^JINA LA UKOO/), cN = find(/^(CANDIDATE |STUDENT |FULL )?NAME$/, /^JINA( KAMILI)?$/);
+  const cS = find(/^SEX$/, /^GENDER$/, /^JINSIA$/), cSt = find(/^STREAM$/, /^MKONDO$/), cP = find(/PHONE|SIMU/);
+  if (cF < 0 && cN < 0) { msg('Could not find a name column (FIRST NAME / SURNAME, or NAME).'); return; }
+  const used = new Set([cF, cM, cL, cN, cS, cSt, cP].filter(c => c >= 0));
+  const skip = /^(NO|S\/N|SN|EXAM NO|NAMBA|INDEX|#|TOTAL|AVERAGE|AVG|GRADE|DIV|DIVISION|POS|POSITION|AGGT|POINTS)$/;
+  const ex = targetExam();
+  const cols = [];
+  H.forEach((h, c) => { if (!h || used.has(c) || skip.test(h)) return; const ca = /\s+CA$/.test(h); cols.push({ c, ca, sb: subjectFor(ex, h.replace(/\s+CA$/, '')) }); });
+  if (cols.some(x => x.ca)) ex.useCA = true;
+  const inc = [];
+  for (let r = hi + 1; r < aoa.length; r++) {
+    const row = aoa[r]; if (!row) continue;
+    let first = cF >= 0 ? norm(row[cF]) : '', middle = cM >= 0 ? norm(row[cM]) : '', last = cL >= 0 ? norm(row[cL]) : '';
+    if (cN >= 0 && !first && !last) { const p = norm(row[cN]).split(' '); first = p[0] || ''; last = p.length > 1 ? p[p.length - 1] : ''; middle = p.slice(1, -1).join(' '); }
+    if (!first && !last) continue;
+    const marks = {};
+    cols.forEach(({ c, ca, sb }) => { const n = Core.num(row[c]); if (n === null || n < 0 || n > 100) return; (marks[sb.id] || (marks[sb.id] = {}))[ca ? 'ca' : 'ex'] = n; });
+    inc.push({ first, middle, last, sex: cS >= 0 ? cleanSex(row[cS]) : '', stream: cSt >= 0 ? norm(row[cSt]) : '', phone: cP >= 0 ? cleanPhone(row[cP]) : '', marks });
+  }
+  const res = mergeStudents(ex, inc);
+  render(); msg(`Imported from ${fname}: ${res.added} students added, ${res.updated} updated, ${res.marksN} marks in ${new Set(cols.map(x => x.sb.id)).size} subjects.`);
+}
+
+/* ---------- start ---------- */
+const setNav = open => { document.body.classList.toggle('nav-open', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); };
+$('#menuBtn').addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+$('#scrim').addEventListener('click', () => setNav(false));
+$('#nav').addEventListener('click', e => { if (e.target.closest('a')) setNav(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setNav(false); });
+try { S.lastBackup = Number(localStorage.getItem('srs-lastBackup')) || 0; } catch (e) { }
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator && !window.claude) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+}
+loadLocal();
+if (!S.cur || !S.exams[S.cur]) S.cur = latestExam();
+if (window.claude) { go(); startDb(); } else cloudBoot();
+}
+</script>
+</body>
+</html>
