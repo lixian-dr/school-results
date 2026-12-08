@@ -54,13 +54,24 @@ srs_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
 
 A free Supabase project pauses after about a week without use. If the app keeps saying "Not saved online", open supabase.com and click **Restore** on the project; nothing is lost.
 
+## Roles: owner, school admins, teachers
+| Role | Who | Can do |
+|---|---|---|
+| **System owner** | rlyebu05@gmail.com | See every teacher's results; correct them when needed (a copy goes into the teacher's Online history first and the teacher sees a note); add schools, school codes and admins |
+| **School admin** | set by the owner (Admin page) | View, print and download the results of teachers who joined their school — cannot change anything |
+| **Teacher** | everyone else | Own results only. Joins a school with its code (Import, backup & restore → School); can leave at any time |
+
+The rules are enforced by the database (`srs_owners`, `srs_admins`, `srs_members`, `srs_schools` and row-level security), not by the app. An owner edit is also refused if the teacher saved a newer version first.
+
 ## Status at the top
 **Saved online** · **Saving…** · **Offline — saved on device** · **Not saved online** · **Sign in again** (tap it). Your work is always kept on the device first.
 
 ## Tests
 
+- `python3 tests/roles_test.py` — owner, admin and teacher: school codes, view-only admin with printing and downloads, owner edits with history copy and note, conflicts, leaving a school.
 - `python3 tests/cloud_test.py` — sign-up, two devices, offline edits, conflicting edits, online history, sign-out (Playwright, stand-in server with the same rules as the database).
 
 ## Version history
+- **2.1.0** — Roles: system owner, school admins (view, print, download) and school codes for teachers.
 - **2.0.0** — Accounts and online saving with sync between devices, online history, security headers.
 - **1.0.0** — First standalone version (data on the device only).

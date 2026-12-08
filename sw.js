@@ -1,5 +1,5 @@
 /* School Results System — offline support. Bump VERSION when you change any file. */
-const VERSION = 'results-v2.0.0';
+const VERSION = 'results-v2.1.0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './lib/xlsx.full.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 

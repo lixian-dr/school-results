@@ -1,7 +1,7 @@
 import json, re, time, uuid, urllib.parse as up, threading
 from playwright.sync_api import sync_playwright
 SUPA='https://fdfezzqqzdqoxbkweffo.supabase.co'
-USERS={}; TOK={}; DATA={}; SNAPS=[]; LOCK=threading.Lock()
+USERS={}; TOK={}; DATA={}; SNAPS=[]; LOCK=threading.RLock()
 def mk_session(uid):
     t='tok-'+uuid.uuid4().hex; TOK[t]=uid
     return {'access_token':t,'refresh_token':'r-'+t,'expires_in':3600,'user':{'id':uid,'email':USERS[uid]['email']}}

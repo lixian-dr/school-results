@@ -86,8 +86,9 @@ body.nav-open nav.side{transform:none}body.nav-open #scrim{display:block;positio
   <a href="#results" data-v="results"><span class="n">6</span>Results</a>
   <a href="#reports" data-v="reports"><span class="n">7</span>Reports &amp; printing</a>
   <a href="#checks" data-v="checks"><span class="n">!</span>Checks</a>
+  <a href="#admin" data-v="admin" id="navAdmin" hidden><span class="n">★</span>Admin</a>
   <a href="#data" data-v="data"><span class="n">⇅</span>Import, backup &amp; restore</a>
-  <div class="foot"><b>School Results System</b>by Innovista Prime<br><span id="verTxt">Version 2.0</span></div>
+  <div class="foot"><b>School Results System</b>by Innovista Prime<br><span id="verTxt">Version 2.1</span></div>
 </nav>
 <div id="scrim"></div>
 <main id="main"><div class="card">Loading the results system…</div></main>
@@ -167,6 +168,13 @@ table.t input.bad{border-color:var(--accent);background:color-mix(in srgb,var(--
 <style>
 #auth{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#1D3557,#0f1f36);color:#fff;display:flex;justify-content:center;padding:28px 16px;overflow-y:auto}
 #auth[hidden]{display:none}
+nav.side a[hidden]{display:none}
+.banner.inspect{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#1D3557;color:#fff;position:sticky;top:70px;z-index:15}
+.banner.inspect .btn{color:#212121}
+.codebox{display:grid;justify-items:end;gap:4px;text-align:right}.codebox b{font:800 24px Montserrat,sans-serif;letter-spacing:.04em;color:var(--brand)}
+.alist{list-style:none;padding:0;margin:0 0 12px}.alist li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sub4{font:700 14px Montserrat,sans-serif;margin:14px 0 6px}
+@media(max-width:860px){.banner.inspect{top:0}}
 body.signed-out .top,body.signed-out .shell{display:none}
 .au{width:100%;max-width:410px;text-align:center;margin:auto 0}.aulogo svg{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 24px #0005}
 .au h1{color:#fff;margin-top:14px;font-size:26px}.auby{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:#ffffff26;font:600 12px Montserrat,sans-serif}.aus{opacity:.85;font-size:14px;margin:10px 0 0}
@@ -476,13 +484,13 @@ const SESSION = uid();
 function loadLocal() {
   try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) { S.settings = { ...defaultSettings(), ...j.settings }; S.exams = j.exams || {}; S.marks = j.marks || {}; S.beh = j.beh || {}; S.cur = j.cur || null; S.stamps = j.stamps || {}; } } catch (e) { }
 }
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ settings: S.settings, exams: S.exams, marks: S.marks, beh: S.beh, cur: S.cur, stamps: S.stamps })); } catch (e) { if (!S.warnedLS) { S.warnedLS = true; toast('This device could not save your work (storage full or blocked). Download a backup now.'); } } }
+function saveLocal() { if (S.inspect) return; try { localStorage.setItem(LS, JSON.stringify({ settings: S.settings, exams: S.exams, marks: S.marks, beh: S.beh, cur: S.cur, stamps: S.stamps })); } catch (e) { if (!S.warnedLS) { S.warnedLS = true; toast('This device could not save your work (storage full or blocked). Download a backup now.'); } } }
 
 /* Sync rules: every local change stamps its document with the time of the change.
    A copy arriving from the server replaces local data only if it is NEWER than the
    last local change and no save of that document is waiting or in progress. */
 const P = { dirty: new Set(), inflight: new Set(), timer: null, busy: false };
-function touch(path) { S.stamps[path] = Date.now(); P.dirty.add(path); S.resKey = ''; saveLocal(); if (CLOUD.on) { cloudDirty(); return; } setSave('Saving…'); clearTimeout(P.timer); P.timer = setTimeout(flush, 800); }
+function touch(path) { if (S.inspect) { S.resKey = ''; inspectDirty(); return; } S.stamps[path] = Date.now(); P.dirty.add(path); S.resKey = ''; saveLocal(); if (CLOUD.on) { cloudDirty(); return; } setSave('Saving…'); clearTimeout(P.timer); P.timer = setTimeout(flush, 800); }
 function touchExam() { if (S.cur) touch('exams/' + S.cur); }
 function touchMarks(sid) { if (S.cur) touch(`exams/${S.cur}/marks/${sid}`); }
 function touchBeh() { if (S.cur) touch(`exams/${S.cur}/extra/behaviour`); }
@@ -658,7 +666,7 @@ function statusText() {
 
 /* called by touch() for every change */
 function cloudDirty() {
-  if (!SESS || CLOUD.applying) return;
+  if (!SESS || CLOUD.applying || S.inspect) return;
   META.dirty = true; META.seq = (META.seq || 0) + 1; saveMeta();
   if (CLOUD.status !== 'login') setStatus(navigator.onLine === false ? 'offline' : 'saving');
   clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 2500);
@@ -666,6 +674,7 @@ function cloudDirty() {
 /* replace the data in the app with the online copy (not counted as a new change) */
 function applyCloud(data, rev) {
   data = data || {};
+  if (data.ownerEdit && data.ownerEdit.at > (META.ownerSeen || 0)) S.ownerNote = data.ownerEdit;
   CLOUD.applying = true;
   try {
     S.settings = { ...defaultSettings(), ...(data.settings || {}) };
@@ -677,7 +686,7 @@ function applyCloud(data, rev) {
   applyRemote();
 }
 async function syncNow() {
-  if (!SESS || CLOUD.syncing) return;
+  if (!SESS || CLOUD.syncing || S.inspect) return;
   if (navigator.onLine === false) return setStatus('offline');
   CLOUD.syncing = true; let again = false;
   try {
@@ -801,7 +810,8 @@ function enterApp() {
   $('#auth').hidden = true; document.body.classList.remove('signed-out');
   META = jget(METAKEY) || {}; claimDevice();
   if (!location.hash || location.hash.length < 2) location.hash = '#home';
-  go(); setStatus(META.dirty ? 'saving' : 'idle'); syncNow();
+  S.access = jget('srs-access');
+  go(); setStatus(META.dirty ? 'saving' : 'idle'); syncNow(); loadAccess();
 }
 function reLogin() {
   const d = document.createElement('div'); d.className = 'dlg';
@@ -821,7 +831,7 @@ function reLogin() {
   });
 }
 function accountCard() {
-  if (!SESS) return '';
+  if (!SESS || S.inspect) return '';
   return `<div class="card sec"><h3>Account &amp; online saving</h3>
     <p>Signed in as <b>${esc(SESS.user.email)}</b></p><p class="small muted">${esc(statusText())}</p>
     <div class="row"><button class="btn pri" data-act="syncNow">Save / check now</button><button class="btn" data-act="history">Online history</button><button class="btn" data-act="pwChange">Change password</button><button class="btn red" data-act="signOut">Sign out</button></div></div>`;
@@ -900,19 +910,25 @@ function renderHeader() {
   const ex = Object.values(S.exams).sort((a, b) => (b.created || 0) - (a.created || 0));
   $('#examSel').innerHTML = ex.map(e => `<option value="${esc(e.id)}"${e.id === S.cur ? ' selected' : ''}>${esc(examName(e))}</option>`).join('') + '<option value="__new">+ New exam…</option>';
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
+  const na = $('#navAdmin'); if (na) na.hidden = !(typeof isAdmin === 'function' && isAdmin());
 }
 const VIEWS = {};
 function render() {
   S.pendingRender = false;
   renderHeader();
   const v = VIEWS[S.view] || VIEWS.home;
-  const needsExam = !['home', 'school', 'data'].includes(S.view);
-  let html = '';
+  const needsExam = !['home', 'school', 'data', 'admin'].includes(S.view);
+  let html = S.inspect ? inspectBanner() : '';
+  if (S.ownerNote && !S.inspect) html += `<div class="banner warn"><b>The system owner changed your results</b> on ${esc(fmtTime(S.ownerNote.at))}. A copy of your earlier data is in <i>Online history</i> (Import, backup &amp; restore → Account) if you need it. <button class="btn sm" data-act="ownerSeen">OK</button></div>`;
   if (!S.canWrite) html += '<div class="banner warn">You can view these results but not change them. Ask the owner to give you Contributor or Editor access.</div>';
   if (needsExam && !EX()) html += noExam();
   else html += v.html();
   $('#main').innerHTML = html;
   if (!S.canWrite) $$('#main input,#main select,#main textarea,#main [data-w]').forEach(e => e.disabled = true);
+  if (S.inspect && S.inspect.readOnly) {
+    $$('#main input,#main select,#main textarea').forEach(e => { if (e.dataset.x === undefined && e.dataset.o === undefined) e.disabled = true; });
+    $$('#main [data-act]').forEach(e => { if (!RO_OK.has(e.dataset.act)) e.disabled = true; });
+  }
   if (v.after && (!needsExam || EX())) v.after();
 }
 function noExam() {
@@ -922,7 +938,7 @@ function go() { const h = location.hash.slice(1); S.view = VIEWS[h] ? h : 'home'
 window.addEventListener('hashchange', go);
 document.addEventListener('focusout', () => { setTimeout(() => { if (S.pendingRender && !(document.activeElement && $('#main').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 50); });
 $('#examSel').addEventListener('change', e => {
-  if (e.target.value === '__new') { createExam(); return; }
+  if (e.target.value === '__new') { if (S.inspect && S.inspect.readOnly) { toast('View only'); renderHeader(); return; } createExam(); return; }
   S.cur = e.target.value; S.resKey = ''; saveLocal(); watchExam(); render();
 });
 function createExam(base) {
@@ -951,7 +967,10 @@ $('#main').addEventListener('change', e => { const h = VIEWS[S.view].change; if 
 $('#main').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'newExam') { createExam(); return; }
+  if (act === 'newExam') { if (S.inspect && S.inspect.readOnly) return; createExam(); return; }
+  if (act === 'exitInspect') { exitInspect(); return; }
+  if (act === 'ownerSeen') { META.ownerSeen = S.ownerNote.at; saveMeta(); S.ownerNote = null; render(); return; }
+  if (b.disabled) return;
   const h = VIEWS[S.view].act; if (h) h(act, b, e);
 });
 function confirmBox(msg, okText = 'Yes, continue') {
@@ -961,6 +980,160 @@ function confirmBox(msg, okText = 'Yes, continue') {
     d.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x || e.target === d) { d.remove(); res(x && x.dataset.x === '1'); } });
     document.body.append(d); d.querySelector('[data-x="1"]').focus();
   });
+}
+
+/* =====================================================================
+   ROLES: system owner > school admins > teachers.
+   The rules live in the database (srs_owners, srs_admins, srs_members and
+   row-level security), so the app cannot be tricked into giving access.
+   - Owner: sees every teacher; may edit (a copy of the teacher's data goes
+     into their Online history first, and they see a note).
+   - School admin: sees teachers who joined their school with its code;
+     view, print and download only.
+   - Teacher: joins a school with a code, or stays private.
+   ===================================================================== */
+const rpc = (fn, args) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} });
+const isOwner = () => !!(S.access && S.access.owner);
+const isAdmin = () => !!(S.access && (S.access.owner || (S.access.admin_schools || []).length));
+async function loadAccess() {
+  if (!SESS) return;
+  try { S.access = await rpc('srs_my_access'); try { localStorage.setItem('srs-access', JSON.stringify(S.access)); } catch (e) { } }
+  catch (e) { if (!S.access) S.access = jget('srs-access'); }
+  renderHeader();
+  if (['admin', 'data'].includes(S.view) && !S.inspect) render();
+}
+/* ---- viewing / editing another teacher's results ---- */
+const RO_OK = new Set(['pick', 'print', 'printNow', 'xlsx', 'copySms', 'smsCsv', 'xlsxAll', 'exitInspect']);
+async function openTeacher(uid, email) {
+  if (S.inspect) return;
+  if (uid === SESS.user.id) { location.hash = '#home'; return; }
+  try {
+    const r = await api('/rest/v1/srs_data?select=data,rev,updated_at&user_id=eq.' + uid);
+    if (!r || !r[0]) return toast('This teacher has no results saved online yet.');
+    if (META.dirty) { try { await syncNow(); } catch (e) { } }
+    const d = r[0].data || {};
+    S.inspect = { uid, email, rev: r[0].rev, readOnly: !isOwner(), dirty: false, seq: 0, snapped: false, orig: d, updated: r[0].updated_at, cur: S.cur };
+    S.settings = { ...defaultSettings(), ...(d.settings || {}) }; S.exams = d.exams || {}; S.marks = d.marks || {}; S.beh = d.beh || {}; S.stamps = {};
+    S.cur = latestExam(); S.resKey = ''; S.ui = {};
+    location.hash = '#home'; render(); setStatus(CLOUD.status);
+  } catch (e) { toast(e.offline ? 'No internet connection' : e.message); }
+}
+function inspectDirty() {
+  const I = S.inspect; if (!I || I.readOnly) return;
+  I.dirty = true; I.seq++; $('#save').textContent = 'Saving to teacher…'; $('#save').dataset.st = 'saving';
+  clearTimeout(I.timer); I.timer = setTimeout(inspectSave, 2000);
+}
+async function inspectSave() {
+  const I = S.inspect; if (!I || I.readOnly || I.conflict) return;
+  if (I.busy) { I.again = true; return; }
+  I.busy = true;
+  try {
+    if (!I.snapped) {
+      await api('/rest/v1/srs_snapshots', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: I.uid, data: I.orig, note: 'Before changes by the system owner' } });
+      I.snapped = true;
+    }
+    const seq = I.seq;
+    const body = { data: { ...packData(), ownerEdit: { at: Date.now(), by: SESS.user.email } }, rev: I.rev + 1, device: 'System owner' };
+    const r = await api('/rest/v1/srs_data?select=rev&user_id=eq.' + I.uid + '&rev=eq.' + I.rev, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+    if (!r || !r.length) {
+      I.conflict = true; $('#save').textContent = 'Not saved — teacher changed it'; $('#save').dataset.st = 'error';
+      toast('The teacher changed their results while you were editing, so your last change was NOT saved. Go back and open their results again to see the newest version.');
+      render(); return;
+    }
+    I.rev = r[0].rev; if (I.seq === seq) I.dirty = false;
+    $('#save').textContent = I.dirty ? 'Saving to teacher…' : 'Saved to teacher'; $('#save').dataset.st = I.dirty ? 'saving' : 'ok';
+  } catch (e) {
+    $('#save').textContent = 'Not saved to teacher'; $('#save').dataset.st = 'error';
+    toast(e.offline ? 'No internet — your change to the teacher\'s results is not saved yet. It will be tried again.' : 'Could not save to the teacher: ' + e.message);
+    clearTimeout(I.timer); I.timer = setTimeout(inspectSave, 15000);
+  } finally {
+    I.busy = false;
+    if (S.inspect === I && (I.again || I.dirty) && !I.conflict) { I.again = false; clearTimeout(I.timer); I.timer = setTimeout(inspectSave, 1500); }
+  }
+}
+async function exitInspect() {
+  const I = S.inspect; if (!I) return;
+  if (I.dirty && !I.conflict) { clearTimeout(I.timer); await inspectSave(); }
+  if (S.inspect && S.inspect.dirty && !S.inspect.conflict && !await confirmBox('Your last change to this teacher\'s results is not saved yet (no internet?). Leave anyway and lose it?', 'Leave anyway')) return;
+  clearTimeout(I.timer);
+  S.inspect = null; S.ui = {};
+  // clear the teacher's data completely, then load this user's own copy (which may be empty)
+  S.settings = defaultSettings(); S.exams = {}; S.marks = {}; S.beh = {}; S.cur = null; S.stamps = {};
+  loadLocal(); if (!S.cur || !S.exams[S.cur]) S.cur = latestExam(); S.resKey = '';
+  location.hash = '#admin'; render(); setStatus(META.dirty ? 'saving' : 'ok'); syncNow();
+}
+function inspectBanner() {
+  const I = S.inspect; if (!I) return '';
+  return `<div class="banner inspect"><div><b>${I.readOnly ? 'Viewing' : 'Editing'} the results of ${esc(I.email)}</b><div class="small">${I.readOnly ? 'View only — you can open every page, print and download reports, but not change anything.' : I.conflict ? 'The teacher changed their results meanwhile; your last change was not saved. Go back and open them again.' : 'Your changes are saved to this teacher\'s account. Before your first change, a copy of their data is kept in their Online history, and they will see a note that the system owner changed their results.'}</div></div><button class="btn sm" data-act="exitInspect">← Back to my own results</button></div>`;
+}
+/* ---- admin screen ---- */
+async function loadAdmin() {
+  S.adm = S.adm || {}; S.adm.loading = true;
+  try {
+    const [schools, teachers] = await Promise.all([rpc('srs_list_schools'), rpc('srs_list_teachers')]);
+    S.adm = { schools: schools || [], teachers: teachers || [], at: Date.now() };
+  } catch (e) { S.adm = { err: e.offline ? 'No internet connection — the admin page needs internet.' : e.message, schools: [], teachers: [] }; }
+  if (S.view === 'admin') render();
+}
+VIEWS.admin = {
+  html() {
+    if (!SESS) return '<div class="card empty">Sign in to use the admin page.</div>';
+    if (!isAdmin()) return `<div class="head"><div><h1>Admin</h1></div></div><div class="card empty">You don't have admin access. The system owner can make you a school admin.</div>`;
+    if (!S.adm || (!S.adm.at && !S.adm.err)) { if (!S.adm || !S.adm.loading) loadAdmin(); return '<div class="card empty">Loading schools and teachers…</div>'; }
+    const own = isOwner(), A = S.adm;
+    const tList = A.teachers.filter(t => t.user_id !== SESS.user.id);
+    const schoolsHtml = A.schools.map(s => `<div class="card sec scard" data-sid="${esc(s.id)}">
+      <div class="row" style="justify-content:space-between;align-items:start">
+        <div class="grow">${own ? `<label class="fld">School name<input data-sname="${esc(s.id)}" value="${esc(s.name)}"></label>` : `<h3>${esc(s.name)}</h3>`}
+          <p class="small muted" style="margin:6px 0 0">${s.teachers} teacher${s.teachers === 1 ? '' : 's'} joined</p></div>
+        <div class="codebox"><span class="small muted">School code</span><b>${esc(s.code)}</b><button class="btn sm" data-act="copyCode" data-code="${esc(s.code)}">Copy</button></div>
+      </div>
+      <p class="small muted">Teachers type this code in <i>Import, backup &amp; restore → Account → Join a school</i>. Then this school's admins can view their results.</p>
+      <h4 class="sub4">Admins (view, print &amp; download)</h4>
+      ${s.admins.length ? `<ul class="alist">${s.admins.map(a => `<li><span>${esc(a.email)}</span>${own ? `<button class="btn sm red" data-act="revokeAdmin" data-user="${esc(a.user_id)}" data-sid="${esc(s.id)}" data-email="${esc(a.email)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No admins yet.</p>'}
+      ${own ? `<div class="row"><input type="email" placeholder="Email of the new admin" data-newadmin="${esc(s.id)}" style="flex:1;min-width:200px"><button class="btn" data-act="grantAdmin" data-sid="${esc(s.id)}">Add admin</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-act="newCode" data-sid="${esc(s.id)}">Give a new code</button><button class="btn sm red" data-act="delSchool" data-sid="${esc(s.id)}" data-name="${esc(s.name)}">Delete school</button></div>` : ''}
+    </div>`).join('');
+    return `<div class="head"><div><h1>Admin</h1><p>${own ? 'You are the <b>system owner</b>: you can see every teacher\'s results and correct them when needed, add schools and choose admins.' : 'You are an <b>admin</b> of ' + esc((S.access.admin_schools || []).map(s => s.name).join(', ')) + '. You can view, print and download the results of teachers who joined your school.'}</p></div>
+      <div class="row"><button class="btn" data-act="reloadAdmin">Refresh</button></div></div>
+      ${A.err ? `<div class="banner warn">${esc(A.err)}</div>` : ''}
+      <div class="card sec"><h3>Teachers${own ? ' (everyone using the app)' : ''}</h3>
+        ${tList.length ? `<div class="scroll"><table class="t"><thead><tr><th>Teacher</th><th>Joined school</th><th>School in their results</th><th class="n">Exams</th><th>Last saved</th><th></th></tr></thead><tbody>
+        ${tList.map(t => `<tr><td>${esc(t.email)}</td><td>${esc(t.school_name || '—')}</td><td>${esc(t.school || '—')}</td><td class="n">${t.exams}</td><td style="white-space:nowrap">${t.updated_at ? esc(fmtTime(t.updated_at)) : 'No results yet'}</td>
+          <td style="white-space:nowrap">${t.rev ? `<button class="btn sm pri" data-act="openT" data-user="${esc(t.user_id)}" data-email="${esc(t.email)}">${own ? 'Open' : 'View'}</button>` : ''} ${own && t.school_id ? `<button class="btn sm" data-act="removeMember" data-user="${esc(t.user_id)}" data-email="${esc(t.email)}">Remove from school</button>` : ''}</td></tr>`).join('')}
+        </tbody></table></div>` : `<p class="muted">${own ? 'No other teachers have saved results yet.' : 'No teachers have joined your school yet. Give them the school code below.'}</p>`}
+      </div>
+      <h2 style="margin:22px 0 12px">Schools</h2>
+      ${own ? `<div class="card sec"><h3>Add a school</h3><div class="row"><input id="newSchool" placeholder="School name, e.g. KINZUDI SECONDARY SCHOOL" style="flex:1;min-width:220px"><button class="btn pri" data-act="createSchool">Create school</button></div><p class="small muted">A school code is made for it. Teachers join with that code.</p></div>` : ''}
+      ${schoolsHtml || '<p class="muted">No schools yet.</p>'}`;
+  },
+  async change(t) {
+    if (t.dataset.sname) { try { await rpc('srs_rename_school', { p_school: t.dataset.sname, p_name: t.value }); toast('School name saved'); loadAdmin(); } catch (e) { toast(e.message); } }
+  },
+  async act(a, b) {
+    const run = async (fn, ok) => { try { await fn(); if (ok) toast(ok); await loadAdmin(); await loadAccess(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } };
+    if (a === 'reloadAdmin') { S.adm = null; render(); return; }
+    if (a === 'openT') return openTeacher(b.dataset.user, b.dataset.email);
+    if (a === 'copyCode') { try { await navigator.clipboard.writeText(b.dataset.code); toast('Code ' + b.dataset.code + ' copied'); } catch (e) { toast('School code: ' + b.dataset.code); } return; }
+    if (a === 'createSchool') { const n = $('#newSchool').value.trim(); if (!n) return toast('Enter the school name'); return run(() => rpc('srs_create_school', { p_name: n }), 'School created'); }
+    if (a === 'grantAdmin') { const em = ($(`[data-newadmin="${b.dataset.sid}"]`).value || '').trim(); if (!em) return toast('Enter the email'); return run(() => rpc('srs_grant_admin', { p_email: em, p_school: b.dataset.sid }), em + ' is now an admin'); }
+    if (a === 'revokeAdmin') { if (!await confirmBox('Remove ' + b.dataset.email + ' as admin of this school? They will no longer see its teachers\' results.', 'Remove admin')) return; return run(() => rpc('srs_revoke_admin', { p_user: b.dataset.user, p_school: b.dataset.sid }), 'Admin removed'); }
+    if (a === 'newCode') { if (!await confirmBox('Make a new code for this school? The old code stops working; teachers who already joined stay joined.', 'New code')) return; return run(() => rpc('srs_new_school_code', { p_school: b.dataset.sid }), 'New code made'); }
+    if (a === 'delSchool') { if (!await confirmBox('Delete ' + b.dataset.name + '? Its admins lose access and its teachers become private again. Teachers\' results are NOT deleted.', 'Delete school')) return; return run(() => rpc('srs_delete_school', { p_school: b.dataset.sid }), 'School deleted'); }
+    if (a === 'removeMember') { if (!await confirmBox('Remove ' + b.dataset.email + ' from their school? The school\'s admins will no longer see their results.', 'Remove')) return; return run(() => rpc('srs_remove_member', { p_user: b.dataset.user }), 'Teacher removed from the school'); }
+  }
+};
+/* account card: who can see my results, join / leave a school */
+function schoolCard() {
+  if (!SESS || S.inspect) return '';
+  const A = S.access || {}, sc = A.school;
+  return `<div class="card sec"><h3>School &amp; who can see your results</h3>
+    ${A.owner ? '<p><b>You are the system owner.</b> Open the <a href="#admin">Admin</a> page to manage schools, admins and teachers.</p>' : ''}
+    ${(A.admin_schools || []).length ? `<p>You are an <b>admin</b> of ${esc(A.admin_schools.map(s => s.name).join(', '))}.</p>` : ''}
+    ${sc ? `<p>You joined <b>${esc(sc.name)}</b>. Your results can be seen by this school's admins${sc.admins ? ` (${sc.admins})` : ''} and the system owner. They can view, print and download them; only you${A.owner ? '' : ' and the system owner'} can change them.</p><button class="btn red" data-act="leaveSchool">Leave this school</button>`
+      : `<p>You have not joined a school, so only you${A.owner ? '' : ' and the system owner'} can see your results. To let your school's admins view them, enter the school code you got from them.</p>
+      <div class="row"><input id="joinCode" placeholder="School code, e.g. KIN-4256" style="width:220px;text-transform:uppercase"><button class="btn pri" data-act="joinSchool">Join school</button></div>`}
+  </div>`;
 }
 
 /* ================= OVERVIEW ================= */
@@ -1576,6 +1749,8 @@ async function exportXlsx() {
 VIEWS.data = {
   html() {
     const ex = EX();
+    if (S.inspect) return `<div class="head"><div><h1>Export</h1><p>Download this teacher's results. Importing and restoring are switched off while you are viewing another teacher.</p></div></div>
+      <div class="card sec"><p><button class="btn pri" data-act="xlsxAll" ${ex ? '' : 'disabled'}>Download results workbook (.xlsx)</button></p><p class="small muted">Marks &amp; grades, sorted list, subject summary, divisions, best/poor, combinations and SMS — one sheet each. For printed reports, use <a href="#reports">Reports &amp; printing</a>.</p></div>`;
     return `<div class="head"><div><h1>Import / export</h1><p>Bring in students and marks from Excel or CSV — including the SARPS workbook you already use — and keep backups.</p></div></div>
       <div class="two">
       <div class="card sec"><h3>Import students &amp; marks</h3>
@@ -1594,7 +1769,7 @@ VIEWS.data = {
         <p><button class="btn" data-act="backup">Download full backup (.json)</button></p>
         <p class="small muted">Everything: school settings, every exam, marks and behaviour notes. Keep it safe; you can restore it here.</p>
         <p><label class="btn">Restore a backup<input type="file" id="restore" accept=".json" hidden></label></p></div></div>
-      ${accountCard()}<div class="card"><h3>Where your data is kept</h3><p class="small muted" style="margin-bottom:0">${S.db ? 'Saved online with this page, so it is the same on every device. Teachers you share it with as Contributor or Editor can enter marks too; changes from others appear automatically. A copy is also kept in this browser.' : SESS ? 'Your results are saved on this device at once and in your private online account whenever there is internet, so the same data appears on your phone and computer after you sign in. Only you can see it. A copy is kept online every day (Online history). You can still download a backup file at any time.' : 'Everything is saved on this device only — nothing is sent to the internet. Download a backup after each work session and keep it on a flash disk, Google Drive or WhatsApp; to move to another phone or computer, restore that backup there.'}${S.lastBackup ? ` <b>Last backup: ${esc(new Date(S.lastBackup).toLocaleString())}.</b>` : ' <b>No backup yet.</b>'}</p></div>`;
+      ${accountCard()}${schoolCard()}<div class="card"><h3>Where your data is kept</h3><p class="small muted" style="margin-bottom:0">${S.db ? 'Saved online with this page, so it is the same on every device. Teachers you share it with as Contributor or Editor can enter marks too; changes from others appear automatically. A copy is also kept in this browser.' : SESS ? 'Your results are saved on this device at once and in your private online account whenever there is internet, so the same data appears on your phone and computer after you sign in. Only you can see it. A copy is kept online every day (Online history). You can still download a backup file at any time.' : 'Everything is saved on this device only — nothing is sent to the internet. Download a backup after each work session and keep it on a flash disk, Google Drive or WhatsApp; to move to another phone or computer, restore that backup there.'}${S.lastBackup ? ` <b>Last backup: ${esc(new Date(S.lastBackup).toLocaleString())}.</b>` : ' <b>No backup yet.</b>'}</p></div>`;
   },
   async change(t) {
     if (t.id === 'impFile' && t.files[0]) {
@@ -1632,6 +1807,8 @@ VIEWS.data = {
       await download(`${fileBase()} TEMPLATE.xlsx`, new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })]));
     }
     if (a === 'xlsxAll') await exportXlsx();
+    if (a === 'joinSchool') { const c = ($('#joinCode').value || '').trim(); if (!c) return toast('Enter the school code'); try { const r = await rpc('srs_join_school', { p_code: c }); toast('You joined ' + r.name); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
+    if (a === 'leaveSchool') { if (!await confirmBox('Leave ' + S.access.school.name + '? Its admins will no longer see your results.', 'Leave school')) return; try { await api('/rest/v1/srs_members?user_id=eq.' + SESS.user.id, { method: 'DELETE' }); toast('You left the school'); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
     if (a === 'syncNow') { await syncNow(); render(); toast(statusText()); return; }
     if (a === 'history') return historyView();
     if (a === 'pwChange') return pwChange();
