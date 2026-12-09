@@ -773,8 +773,21 @@ function hubSummary() {
       students: r.sex.T, sat: r.satSex.T, div, avg: r.classAvg == null ? null : Math.round(r.classAvg * 10) / 10, grade: r.classGrade ? r.classGrade.g || null : null };
   } catch (e) { return null; }
 }
+/* For the Subject Teacher System (the system owner's own account only): every exam's final mark per subject and student,
+   worked out with this app's own rules (Core.finalMark, including CA weighting). STS's "Pull from Results" reads it. */
+function stsMarks() {
+  if (!isOwner()) return undefined;
+  try {
+    return Object.values(S.exams).map(ex => ({ id: ex.id, title: ex.title || '', className: ex.className || '', term: ex.term || '', year: ex.year || '', created: ex.created || 0,
+      subjects: (ex.subjects || []).map(sb => ({ id: sb.id, name: sb.name || sb.short || sb.id })),
+      students: (ex.students || []).map(st => {
+        const m = {}; (ex.subjects || []).forEach(sb => { const f = Core.finalMark(S.marks[ex.id] && S.marks[ex.id][sb.id] && S.marks[ex.id][sb.id][st.id], ex); if (f != null) m[sb.id] = Math.round(f * 10) / 10; });
+        return { name: [st.first, st.middle, st.last].filter(Boolean).join(' '), sex: st.sex || '', stream: st.stream || '', m };
+      }) }));
+  } catch (e) { return undefined; }
+}
 async function upload(base) {
-  const seq = META.seq, body = { data: { ...packData(), hub: hubSummary() }, device: deviceName() };
+  const seq = META.seq, body = { data: { ...packData(), hub: hubSummary(), stsMarks: stsMarks() }, device: deviceName() };
   let res;
   if (base == null) {
     try { res = await api('/rest/v1/srs_data?select=rev', { method: 'POST', headers: { Prefer: 'return=representation' }, body }); }
@@ -1054,7 +1067,7 @@ const isOwner = () => !!(S.access && S.access.owner);
 const isAdmin = () => !!(S.access && (S.access.owner || (S.access.admin_schools || []).length));
 async function loadAccess() {
   if (!SESS) return;
-  try { S.access = await rpc('srs_my_access'); try { localStorage.setItem('srs-access', JSON.stringify(S.access)); } catch (e) { } }
+  try { S.access = await rpc('srs_my_access'); try { localStorage.setItem('srs-access', JSON.stringify(S.access)); } catch (e) { } if (isOwner() && !S.stsSent && hasContent()) { S.stsSent = true; cloudDirty(); } }   /* owner: send the marks for STS once per session */
   catch (e) { if (!S.access) S.access = jget('srs-access'); }
   renderHeader();
   if (['admin', 'data'].includes(S.view) && !S.inspect) render();

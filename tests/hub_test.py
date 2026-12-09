@@ -8,6 +8,7 @@ SUPA = 'https://fdfezzqqzdqoxbkweffo.supabase.co'
 HK = 'sb-fdfezzqqzdqoxbkweffo-auth-token'
 USERS = {'u1': {'email': 'mwalimu@kinzudi.test', 'pw': 'mwalimu2026'}}
 TOK, REF, CALLS, UPLOADS = {}, {}, [], []
+OWNER = [False]
 
 def session(uid):
     a, r = 'acc-' + uuid.uuid4().hex, 'ref-' + uuid.uuid4().hex
@@ -30,6 +31,7 @@ def handler(route, req):
     if p == '/auth/v1/user': return J({'id': uid, 'email': USERS[uid]['email']}) if uid else J({'msg': 'no'}, 401)
     if p == '/auth/v1/logout': return J({})
     if not uid: return J({'message': 'permission denied'}, 401)
+    if p == '/rest/v1/rpc/srs_my_access': return J({'owner': OWNER[0], 'admin_schools': [], 'school': None})
     if p.startswith('/rest/v1/rpc'): return J(None)
     if p == '/rest/v1/srs_data' and req.method in ('POST', 'PATCH'):
         UPLOADS.append(body); return J([{'rev': 1 if req.method == 'POST' else body.get('rev', 2)}], 201)
@@ -110,6 +112,16 @@ with sync_playwright() as pw:
     h = hs[-1] if hs else {}
     ok(h.get('exam', {}) and h['exam']['title'] == 'FORM ONE TERMINAL EXAMINATION RESULTS' and h['students'] == 3 and h['sat'] == 3, 'summary names the exam and counts 3 students (%s)' % h)
     ok(sum(h.get('div', {}).values()) == 3 and h.get('avg') is not None, 'divisions add up to the students, with an average')
+    ok(not any(u['data'].get('stsMarks') for u in UPLOADS if u and u.get('data')), 'not the owner: no marks published for STS')
+    # 7. the system owner: final marks per exam, subject and student are published for STS's "Pull from Results"
+    OWNER[0] = True; del UPLOADS[:]
+    F = page(hub_session()); F.evaluate('v => localStorage.setItem("srs-v1", v)', json.dumps({'settings': {'school': {'name': 'KINZUDI SECONDARY SCHOOL'}}, 'exams': {'e1': exam}, 'marks': {'e1': marks}, 'beh': {}, 'cur': 'e1', 'stamps': {}}))
+    F.goto(BASE + '/results/'); F.wait_for_timeout(6000)
+    sm = [u['data'].get('stsMarks') for u in UPLOADS if u and u.get('data') and u['data'].get('stsMarks')]
+    e1 = sm[-1][0] if sm else {}
+    st = {x['name']: x['m'] for x in e1.get('students', [])}
+    ok(e1.get('title') == 'FORM ONE TERMINAL EXAMINATION RESULTS' and [x['id'] for x in e1['subjects']][:2] == ['BIO', 'CHE'], 'owner: exam and subjects published for STS')
+    ok(st.get('ASHA JUMA', {}).get('BIO') == 88 and st.get('CHAUSIKU MUSA', {}).get('CIV') == 18, 'owner: final marks per student and subject (%s)' % list(st.items())[:1])
     b.close()
 httpd.shutdown()
 print(('%d OF %d HUB CHECKS FAILED' % (fails, n)) if fails else 'ALL %d HUB CHECKS PASSED' % n)
