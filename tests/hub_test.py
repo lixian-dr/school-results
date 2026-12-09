@@ -65,6 +65,8 @@ with sync_playwright() as pw:
     # 1. signed in on the Hub only: School Results opens without its own sign-in
     h1 = hub_session(); A = page(h1); A.goto(BASE + '/results/'); A.wait_for_timeout(1200)
     ok(not auth_shown(A) and (store(A, 'srs-session-v1') or {}).get('access_token') == h1['access_token'], 'Hub sign-in reused, no second sign-in')
+    ok(A.get_attribute('#shule-home', 'href') == '/' and A.is_visible('#shule-home'), 'inside Innovista Shule: a button back to its home')
+
     # 2. an expired sign-in is refreshed and written back to the Hub copy, keeping the Hub user details
     A.evaluate("""k => { for (const key of [k, 'srs-session-v1']) { const s = JSON.parse(localStorage.getItem(key)); s.expires_at = 0; localStorage.setItem(key, JSON.stringify(s)); } }""", HK)
     old = store(A, HK)['refresh_token']; A.reload(); A.wait_for_timeout(1500)
@@ -94,6 +96,7 @@ with sync_playwright() as pw:
     # 5. on the app's own address the Hub copy is ignored (nothing changes there)
     B = page(hub_session()); B.goto(BASE + '/own/'); B.wait_for_timeout(1200)
     ok(auth_shown(B) and store(B, 'srs-session-v1') is None, 'own address: own sign-in as before')
+    ok(B.query_selector('#shule-home') is None, 'own address: no Innovista Shule button')
     # 6. with an exam and marks, the summary reports the latest exam's students, divisions and average (Core.compute)
     subs = ['BIO', 'CHE', 'PHY', 'MAT', 'ENG', 'KIS', 'CIV']
     studs = [{'id': 's1', 'first': 'ASHA', 'last': 'JUMA', 'sex': 'F'}, {'id': 's2', 'first': 'BARAKA', 'last': 'ALI', 'sex': 'M'}, {'id': 's3', 'first': 'CHAUSIKU', 'last': 'MUSA', 'sex': 'F'}]
