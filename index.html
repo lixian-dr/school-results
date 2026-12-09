@@ -619,7 +619,28 @@ const CLOUD = { url: 'https://fdfezzqqzdqoxbkweffo.supabase.co', key: 'sb_publis
 const SESSKEY = 'srs-session-v1', METAKEY = 'srs-sync-v1';
 let SESS = null, META = {};
 const jget = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-const saveSess = () => { try { if (SESS) localStorage.setItem(SESSKEY, JSON.stringify(SESS)); else localStorage.removeItem(SESSKEY); } catch (e) { } };
+const saveSess = () => { try { if (SESS) localStorage.setItem(SESSKEY, JSON.stringify(SESS)); else localStorage.removeItem(SESSKEY); } catch (e) { } hubPut(); };
+/* ---------- Innovista Shule: one sign-in for every app on innovista-shule.vercel.app ----------
+   There School Results is served at /results/ and shares the Hub's session (kept under supabase-js's key).
+   Refresh tokens work once only, so this app keeps that shared copy up to date whenever it refreshes.
+   On the app's own address ONHUB is false and nothing here runs. */
+const HUBKEY = 'sb-fdfezzqqzdqoxbkweffo-auth-token', ONHUB = /^\/results(\/|$)/.test(location.pathname);
+function hubGet() { const s = jget(HUBKEY); return s && s.access_token && s.refresh_token && s.user && s.user.id ? s : null; }
+function hubPut() {
+  if (!ONHUB) return;
+  try {
+    if (!SESS) { localStorage.removeItem(HUBKEY); return; }
+    const old = hubGet(), keep = old && old.user.id === SESS.user.id ? old.user : {};
+    localStorage.setItem(HUBKEY, JSON.stringify({ access_token: SESS.access_token, token_type: 'bearer', expires_in: Math.max(0, SESS.expires_at - Math.floor(Date.now() / 1000)), expires_at: SESS.expires_at, refresh_token: SESS.refresh_token, user: Object.assign({}, keep, SESS.user) }));
+  } catch (e) { }
+}
+/* Take the Hub's session when it is newer than (or a different account from) this app's own copy. */
+function hubAdopt() {
+  if (!ONHUB) return false; const h = hubGet(); if (!h) return false;
+  if (SESS && SESS.user.id === h.user.id && (SESS.access_token === h.access_token || (SESS.expires_at || 0) > (h.expires_at || 0))) return false;
+  SESS = { access_token: h.access_token, refresh_token: h.refresh_token, expires_at: h.expires_at || 0, user: { id: h.user.id, email: h.user.email } };
+  try { localStorage.setItem(SESSKEY, JSON.stringify(SESS)); } catch (e) { } return true;
+}
 const saveMeta = () => { try { localStorage.setItem(METAKEY, JSON.stringify(META)); } catch (e) { } };
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const deviceName = () => { const u = navigator.userAgent || ''; return /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Browser'; };
@@ -643,6 +664,7 @@ function setSession(j) {
 }
 let refreshing = null;
 async function ensureToken() {
+  if (!refreshing) hubAdopt();                 // another app on the Hub may already have refreshed
   if (!SESS) { const x = new Error('Please sign in'); x.login = true; throw x; }
   if (SESS.expires_at - 60 > Date.now() / 1000) return;
   if (!refreshing) refreshing = (async () => {
@@ -873,11 +895,13 @@ async function signOut() {
   if (!await confirmBox('Sign out? Your results stay safe in your account; they are removed from this device until you sign in again.', 'Sign out')) return;
   try { await api('/auth/v1/logout', { method: 'POST' }); } catch (e) { }
   [LS, SESSKEY, METAKEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
+  if (ONHUB) { [HUBKEY, 'subjectTeacherSystem_session_v1'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } }); SESS = null; location.href = '/'; return; }   // sign out of every app on the Hub
   SESS = null; location.hash = ''; location.reload();
 }
 async function cloudBoot() {
   CLOUD.on = true;
   SESS = jget(SESSKEY); META = jget(METAKEY) || {};
+  hubAdopt();                                  // signed in on the Hub: no second sign-in here
   addEventListener('online', () => syncNow());
   addEventListener('offline', () => { if (SESS) setStatus('offline'); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); else if (META.dirty) syncNow(); });

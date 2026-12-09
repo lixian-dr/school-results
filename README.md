@@ -75,3 +75,9 @@ The rules are enforced by the database (`srs_owners`, `srs_admins`, `srs_members
 - **2.1.0** — Roles: system owner, school admins (view, print, download) and school codes for teachers.
 - **2.0.0** — Accounts and online saving with sync between devices, online history, security headers.
 - **1.0.0** — First standalone version (data on the device only).
+
+## Innovista Shule (one sign-in for all school apps)
+
+School Results also opens at **https://innovista-shule.vercel.app/results/**, where it shares one sign-in with the other Innovista Prime school apps. There it reads the Hub's session (`sb-fdfezzqqzdqoxbkweffo-auth-token`), writes every token refresh back to it (refresh tokens work only once), and signing out signs out of every app on the Hub. On the app's own address nothing changes.
+
+Test: `python3 tests/hub_test.py` (7 checks in a real browser, the app served at `/results/` and at its own address).
