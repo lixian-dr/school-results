@@ -810,12 +810,12 @@ function authView(mode, msg) {
   let body = '';
   if (mode === 'in') body = `<form data-au="in">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password', 'password', 'current-password')}
      <button class="btn pri blk" id="a_btn">Sign in</button></form><button class="aulink" data-av="forgot">Forgot password?</button>`;
-  if (mode === 'up') body = `<form data-au="up">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type the password again', 'password', 'new-password', 'minlength="8"')}
+  if (mode === 'up') body = `<form data-au="up">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password (at least 8 characters, letters and numbers)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type the password again', 'password', 'new-password', 'minlength="8"')}
      <button class="btn pri blk" id="a_btn">Create my account</button></form><p class="small muted">Already using the Subject Teacher System or Laboratory Ledgers? Use <b>Sign in</b> with the same email and password.</p>`;
   if (mode === 'forgot') body = `<h3>Reset your password</h3><p class="muted">We will email you a link to choose a new password.</p><form data-au="forgot">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}
      <button class="btn pri blk" id="a_btn">Send reset link</button></form><button class="aulink" data-av="in">‹ Back to sign in</button>`;
   if (mode === 'sent') body = `<h3>Check your email</h3><p>${esc(msg)}</p><button class="btn blk" data-av="in">Back to sign in</button>`;
-  if (mode === 'newpw') body = `<h3>Choose a new password</h3><form data-au="newpw">${f('a_pw', 'New password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type it again', 'password', 'new-password', 'minlength="8"')}
+  if (mode === 'newpw') body = `<h3>Choose a new password</h3><form data-au="newpw">${f('a_pw', 'New password (at least 8 characters, letters and numbers)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type it again', 'password', 'new-password', 'minlength="8"')}
      <button class="btn pri blk" id="a_btn">Save new password</button></form>`;
   $('#auTabs').hidden = !tabsOn;
   $('#auTabs').innerHTML = `<button class="${mode === 'in' ? 'on' : ''}" data-av="in">Sign in</button><button class="${mode === 'up' ? 'on' : ''}" data-av="up">Create account</button>`;
@@ -824,7 +824,7 @@ function authView(mode, msg) {
 }
 async function authGo(mode) {
   const em = ($('#a_em')?.value || '').trim().toLowerCase(), pw = $('#a_pw') ? $('#a_pw').value : '', pw2 = $('#a_pw2') ? $('#a_pw2').value : '', btn = $('#a_btn'), msg = t => { $('#a_msg').textContent = t; };
-  if ((mode === 'up' || mode === 'newpw') && pw.length < 8) return msg('The password must have at least 8 characters.');
+  if ((mode === 'up' || mode === 'newpw') && (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw))) return msg('The password must have at least 8 characters, including letters and numbers.');
   if ((mode === 'up' || mode === 'newpw') && pw !== pw2) return msg('The two passwords are not the same.');
   const label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msg('');
   try {
@@ -894,10 +894,10 @@ async function historyView() {
   } catch (e) { d.firstElementChild.innerHTML = `<h3>Online history</h3><p style="color:var(--accent)">${esc(e.offline ? 'No internet connection.' : e.message)}</p><button class="btn" data-close>Close</button>`; }
 }
 function pwChange() {
-  const d = dlgCard(`<h3>Change password</h3><div class="form" style="grid-template-columns:1fr"><label>New password (at least 8 characters)<input id="c_pw" type="password" autocomplete="new-password"></label><label>Type it again<input id="c_pw2" type="password" autocomplete="new-password"></label></div>
+  const d = dlgCard(`<h3>Change password</h3><div class="form" style="grid-template-columns:1fr"><label>New password (at least 8 characters, letters and numbers)<input id="c_pw" type="password" autocomplete="new-password"></label><label>Type it again<input id="c_pw2" type="password" autocomplete="new-password"></label></div>
     <div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-close>Cancel</button><button class="btn pri" id="c_ok">Save</button></div>`);
   $('#c_ok', d).addEventListener('click', async () => {
-    const a = $('#c_pw', d).value; if (a.length < 8) return toast('At least 8 characters'); if (a !== $('#c_pw2', d).value) return toast('The two passwords are not the same');
+    const a = $('#c_pw', d).value; if (a.length < 8 || !/[A-Za-z]/.test(a) || !/[0-9]/.test(a)) return toast('At least 8 characters, with letters and numbers'); if (a !== $('#c_pw2', d).value) return toast('The two passwords are not the same');
     try { await api('/auth/v1/user', { method: 'PUT', body: { password: a } }); d.remove(); toast('Password changed ✓'); }
     catch (e) { toast(e.offline ? 'No internet connection' : e.message); }
   });
