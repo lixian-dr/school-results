@@ -1021,8 +1021,11 @@ function confirmBox(msg, okText = 'Yes, continue') {
 
 /* =====================================================================
    ROLES: system owner > school admins > teachers.
-   The rules live in the database (srs_owners, srs_admins, srs_members and
-   row-level security), so the app cannot be tricked into giving access.
+   The rules live in the database (srs_owners, and since Dec 2026 the one staff
+   list shared by every Innovista Shule app: schools + members, where
+   members.results_admin marks a Results admin; plus row-level security),
+   so the app cannot be tricked into giving access. Teachers who join a school
+   wait for its admin to approve them.
    - Owner: sees every teacher; may edit (a copy of the teacher's data goes
      into their Online history first, and they see a note).
    - School admin: sees teachers who joined their school with its code;
@@ -1167,9 +1170,10 @@ function schoolCard() {
   return `<div class="card sec"><h3>School &amp; who can see your results</h3>
     ${A.owner ? '<p><b>You are the system owner.</b> Open the <a href="#admin">Admin</a> page to manage schools, admins and teachers.</p>' : ''}
     ${(A.admin_schools || []).length ? `<p>You are an <b>admin</b> of ${esc(A.admin_schools.map(s => s.name).join(', '))}.</p>` : ''}
-    ${sc ? `<p>You joined <b>${esc(sc.name)}</b>. Your results can be seen by this school's admins${sc.admins ? ` (${sc.admins})` : ''} and the system owner. They can view, print and download them; only you${A.owner ? '' : ' and the system owner'} can change them.</p><button class="btn red" data-act="leaveSchool">Leave this school</button>`
+    ${sc && sc.pending ? `<p>You asked to join <b>${esc(sc.name)}</b>. <b>Waiting for the school admin to approve you</b> (in Innovista Shule, Access). Until then only you${A.owner ? '' : ' and the system owner'} can see your results.</p><button class="btn red" data-act="leaveSchool">Cancel the request</button>`
+      : sc ? `<p>You joined <b>${esc(sc.name)}</b>. Your results can be seen by this school's Results admins${sc.admins ? ` (${sc.admins})` : ''} and the system owner. They can view, print and download them; only you${A.owner ? '' : ' and the system owner'} can change them.</p><button class="btn red" data-act="leaveSchool">Leave this school</button>`
       : `<p>You have not joined a school, so only you${A.owner ? '' : ' and the system owner'} can see your results. To let your school's admins view them, enter the school code you got from them.</p>
-      <div class="row"><input id="joinCode" placeholder="School code, e.g. KIN-4256" style="width:220px;text-transform:uppercase"><button class="btn pri" data-act="joinSchool">Join school</button></div>`}
+      <div class="row"><input id="joinCode" placeholder="School code, e.g. 64813792" style="width:220px;text-transform:uppercase"><button class="btn pri" data-act="joinSchool">Join school</button></div>`}
   </div>`;
 }
 
@@ -1844,8 +1848,8 @@ VIEWS.data = {
       await download(`${fileBase()} TEMPLATE.xlsx`, new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })]));
     }
     if (a === 'xlsxAll') await exportXlsx();
-    if (a === 'joinSchool') { const c = ($('#joinCode').value || '').trim(); if (!c) return toast('Enter the school code'); try { const r = await rpc('srs_join_school', { p_code: c }); toast('You joined ' + r.name); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
-    if (a === 'leaveSchool') { if (!await confirmBox('Leave ' + S.access.school.name + '? Its admins will no longer see your results.', 'Leave school')) return; try { await api('/rest/v1/srs_members?user_id=eq.' + SESS.user.id, { method: 'DELETE' }); toast('You left the school'); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
+    if (a === 'joinSchool') { const c = ($('#joinCode').value || '').trim(); if (!c) return toast('Enter the school code'); try { const r = await rpc('srs_join_school', { p_code: c }); toast(r.pending ? 'Request sent to ' + r.name + '. The school admin will approve you.' : 'You joined ' + r.name); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
+    if (a === 'leaveSchool') { if (!await confirmBox('Leave ' + S.access.school.name + '? Its admins will no longer see your results.', 'Leave school')) return; try { await rpc('srs_leave_school', { p_school: S.access.school.id });   /* one staff list for every app (Innovista Shule) */ toast('You left the school'); await loadAccess(); render(); } catch (e) { toast(e.offline ? 'No internet connection' : e.message); } return; }
     if (a === 'syncNow') { await syncNow(); render(); toast(statusText()); return; }
     if (a === 'history') return historyView();
     if (a === 'pwChange') return pwChange();

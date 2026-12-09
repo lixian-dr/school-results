@@ -81,3 +81,7 @@ The rules are enforced by the database (`srs_owners`, `srs_admins`, `srs_members
 School Results also opens at **https://innovista-shule.vercel.app/results/**, where it shares one sign-in with the other Innovista Prime school apps. There it reads the Hub's session (`sb-fdfezzqqzdqoxbkweffo-auth-token`), writes every token refresh back to it (refresh tokens work only once), and signing out signs out of every app on the Hub. On the app's own address nothing changes.
 
 Test: `python3 tests/hub_test.py` (7 checks in a real browser, the app served at `/results/` and at its own address).
+
+### One staff list (December 2026)
+
+Schools and staff are now one list shared by every Innovista Shule app (`schools` and `members`). A **Results admin** is `members.results_admin = true`; only the system owner can set it (database guard). Teachers join a school with its code (the same code as Lab Ledgers and Mapokezi) and **wait for the school admin to approve them** before its Results admins can see their results. The database functions (`srs_my_access`, `srs_join_school`, `srs_list_teachers`, …) keep their names and answers; `srs_leave_school` is new. The old tables `srs_schools`, `srs_admins` and `srs_members` are retired and read-only; copies are kept in the `backup_20261209` schema.
