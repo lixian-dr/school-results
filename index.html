@@ -743,8 +743,21 @@ async function syncNow() {
   if (again || (META.dirty && CLOUD.status === 'saving')) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 1500); }
 }
 /* base = the online rev being replaced (null = create the row); false if another device saved first */
+/* Innovista Shule home screen: a small summary of the latest exam sent with every online save, worked out with this
+   app's own rules (Core.compute), so the Hub's "School numbers" never disagree with the results here. */
+function hubSummary() {
+  try {
+    const school = (S.settings.school && S.settings.school.name) || '', id = latestExam(), ex = id && S.exams[id];
+    if (!ex) return { at: Date.now(), school, exam: null };
+    const r = Core.compute(ex, S.marks[id] || {}, S.settings, S.beh[id] || {}), div = {};
+    r.divNames.forEach(d => { div[d] = r.divCount[d].T; });
+    return { at: Date.now(), school,
+      exam: { id, title: ex.title || '', className: ex.className || '', term: ex.term || '', year: ex.year || '' },
+      students: r.sex.T, sat: r.satSex.T, div, avg: r.classAvg == null ? null : Math.round(r.classAvg * 10) / 10, grade: r.classGrade ? r.classGrade.g || null : null };
+  } catch (e) { return null; }
+}
 async function upload(base) {
-  const seq = META.seq, body = { data: packData(), device: deviceName() };
+  const seq = META.seq, body = { data: { ...packData(), hub: hubSummary() }, device: deviceName() };
   let res;
   if (base == null) {
     try { res = await api('/rest/v1/srs_data?select=rev', { method: 'POST', headers: { Prefer: 'return=representation' }, body }); }

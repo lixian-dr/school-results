@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SUPA = 'https://fdfezzqqzdqoxbkweffo.supabase.co'
 HK = 'sb-fdfezzqqzdqoxbkweffo-auth-token'
 USERS = {'u1': {'email': 'mwalimu@kinzudi.test', 'pw': 'mwalimu2026'}}
-TOK, REF, CALLS = {}, {}, []
+TOK, REF, CALLS, UPLOADS = {}, {}, [], []
 
 def session(uid):
     a, r = 'acc-' + uuid.uuid4().hex, 'ref-' + uuid.uuid4().hex
@@ -31,6 +31,8 @@ def handler(route, req):
     if p == '/auth/v1/logout': return J({})
     if not uid: return J({'message': 'permission denied'}, 401)
     if p.startswith('/rest/v1/rpc'): return J(None)
+    if p == '/rest/v1/srs_data' and req.method in ('POST', 'PATCH'):
+        UPLOADS.append(body); return J([{'rev': 1 if req.method == 'POST' else body.get('rev', 2)}], 201)
     return J([])
 
 # serve the app at /results/ (as on the Hub) and at /own/ (its own address)
@@ -75,6 +77,13 @@ with sync_playwright() as pw:
       const s = JSON.parse(localStorage.getItem('srs-session-v1')); s.expires_at = 0; localStorage.setItem('srs-session-v1', JSON.stringify(s)); }""", [HK, fresh['access_token'], fresh['refresh_token'], fresh['expires_at']])
     before = len(CALLS); A.reload(); A.wait_for_timeout(1500)
     ok(store(A, 'srs-session-v1')['access_token'] == fresh['access_token'] and not any('/token' in c for c in CALLS[before:]), 'newer Hub tokens adopted, no extra refresh')
+    # 3b. an online save carries the Hub's home-screen summary of the latest exam
+    A.goto(BASE + '/results/#school'); A.wait_for_timeout(500)
+    A.fill('[data-b="settings.school.name"]', 'KINZUDI SECONDARY SCHOOL'); A.dispatch_event('[data-b="settings.school.name"]', 'change')
+    A.wait_for_timeout(500); A.click('#save'); A.wait_for_timeout(2500)
+    hubs = [u['data'].get('hub') for u in UPLOADS if u and u.get('data')]
+    ok(hubs and hubs[-1] and hubs[-1]['school'] == 'KINZUDI SECONDARY SCHOOL', 'online save carries the summary (%s)' % (hubs[-1] if hubs else None))
+    ok(hubs and hubs[-1] and (hubs[-1]['exam'] is None or ('div' in hubs[-1] and 'students' in hubs[-1])), 'summary has the exam, students and divisions')
     # 4. sign out on the Hub clears every app and returns to the Hub home
     A.evaluate("localStorage.setItem('subjectTeacherSystem_session_v1', '{}')")
     A.goto(BASE + '/results/#data'); A.wait_for_timeout(500); A.click('[data-act=signOut]'); A.wait_for_timeout(400)
@@ -85,6 +94,19 @@ with sync_playwright() as pw:
     # 5. on the app's own address the Hub copy is ignored (nothing changes there)
     B = page(hub_session()); B.goto(BASE + '/own/'); B.wait_for_timeout(1200)
     ok(auth_shown(B) and store(B, 'srs-session-v1') is None, 'own address: own sign-in as before')
+    # 6. with an exam and marks, the summary reports the latest exam's students, divisions and average (Core.compute)
+    subs = ['BIO', 'CHE', 'PHY', 'MAT', 'ENG', 'KIS', 'CIV']
+    studs = [{'id': 's1', 'first': 'ASHA', 'last': 'JUMA', 'sex': 'F'}, {'id': 's2', 'first': 'BARAKA', 'last': 'ALI', 'sex': 'M'}, {'id': 's3', 'first': 'CHAUSIKU', 'last': 'MUSA', 'sex': 'F'}]
+    exam = {'id': 'e1', 'created': 1, 'title': 'FORM ONE TERMINAL EXAMINATION RESULTS', 'className': 'FORM ONE', 'term': 'I', 'year': '2027', 'passMark': 50, 'useCA': False, 'caWeight': 50,
+            'bestMode': 'average', 'bestDivs': ['I', 'II', 'III'], 'criteria': [1, 2, 3], 'subjects': [{'id': x, 'name': x, 'short': x} for x in subs], 'streams': [], 'combos': [], 'students': studs}
+    marks = {x: {'s1': {'ex': 88}, 's2': {'ex': 52}, 's3': {'ex': 18}} for x in subs}
+    del UPLOADS[:]
+    E = page(hub_session()); E.evaluate('v => localStorage.setItem("srs-v1", v)', json.dumps({'settings': {'school': {'name': 'KINZUDI SECONDARY SCHOOL'}}, 'exams': {'e1': exam}, 'marks': {'e1': marks}, 'beh': {}, 'cur': 'e1', 'stamps': {}}))
+    E.goto(BASE + '/results/'); E.wait_for_timeout(2500)
+    hs = [u['data'].get('hub') for u in UPLOADS if u and u.get('data')]
+    h = hs[-1] if hs else {}
+    ok(h.get('exam', {}) and h['exam']['title'] == 'FORM ONE TERMINAL EXAMINATION RESULTS' and h['students'] == 3 and h['sat'] == 3, 'summary names the exam and counts 3 students (%s)' % h)
+    ok(sum(h.get('div', {}).values()) == 3 and h.get('avg') is not None, 'divisions add up to the students, with an average')
     b.close()
 httpd.shutdown()
 print(('%d OF %d HUB CHECKS FAILED' % (fails, n)) if fails else 'ALL %d HUB CHECKS PASSED' % n)
