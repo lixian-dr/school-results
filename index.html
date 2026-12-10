@@ -1528,6 +1528,79 @@ async function allRegRows(sid, f) {
     out.push(...part); if (part.length < 1000) return out;
   }
 }
+
+/* ================= PULL MARKS THAT SUBJECT TEACHERS ENTERED IN INNOVISTA SHULE =================
+   The admin or the mtaaluma opens a school exam in Innovista Shule ("Ingiza alama"); each subject teacher enters
+   their marks there. Here they are brought into this exam: subjects matched by name or short code, students by
+   their school-list link or by name. Students missing from this exam can be added. */
+async function pullTeacherMarks() {
+  const ex = EX(); let sid, exams, subjects;
+  try {
+    const m = await api('/rest/v1/members?select=school_id&active=eq.true&user_id=eq.' + SESS.user.id);
+    if (!m || !m.length) return toast('You are not an approved member of a school yet.');
+    sid = m[0].school_id;
+    [exams, subjects] = await Promise.all([api('/rest/v1/school_exams?select=id,title,form,term,year,max_mark,subject_ids,status&school_id=eq.' + sid + '&order=created_at.desc'),
+      api('/rest/v1/school_subjects?select=id,name,code&school_id=eq.' + sid)]);
+  } catch (e) { return toast(e.offline ? 'No internet connection' : e.message); }
+  if (!exams || !exams.length) return toast('No school exam yet. Open one in Innovista Shule → Ingiza alama (Enter marks).');
+  const f0 = examForm(ex), pick0 = (exams.find(x => x.form === f0) || exams[0]).id;
+  const d = document.createElement('div'); d.className = 'dlg'; let plan = null;
+  d.innerHTML = `<div class="card" style="max-width:600px;width:100%"><h3 style="margin-top:0">Pull marks from teachers</h3>
+    <p class="small muted" style="margin-top:0">Marks that subject teachers entered in Innovista Shule go into <b>${esc(ex.title || 'this exam')}</b>. Marks already here for the same student and subject are replaced.</p>
+    <label>School exam <select id="pmE">${exams.map(x => `<option value="${esc(x.id)}"${x.id === pick0 ? ' selected' : ''}>${esc(x.title)} · Form ${x.form} · ${esc(x.term ? 'Term ' + x.term + ' ' : '')}${x.year}${x.status === 'closed' ? ' · closed' : ''}</option>`).join('')}</select></label>
+    <div id="pmOut" class="small" style="margin-top:10px"></div>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="pmAdd" checked> Add students who have marks but are not in this exam yet</label>
+    <div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-x="0">Cancel</button><button class="btn pri" id="pmGo">Preview</button></div></div>`;
+  const norm = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const go = async () => {
+    if (plan) return apply();
+    const se = exams.find(x => x.id === d.querySelector('#pmE').value); let marks, studs;
+    try {
+      marks = []; for (let i = 0; ; i += 1000) { const part = await api('/rest/v1/school_exam_marks?select=student_id,subject_id,mark,absent&exam_id=eq.' + se.id, { headers: { Range: `${i}-${i + 999}` } }) || []; marks.push(...part); if (part.length < 1000) break; }
+      const ids = [...new Set(marks.map(m => m.student_id))]; studs = [];
+      for (let i = 0; i < ids.length; i += 150) studs.push(...(await api('/rest/v1/school_students?select=id,name,sex,stream_id,parent_phone&id=in.(' + ids.slice(i, i + 150).join(',') + ')') || []));
+    } catch (e) { return toast(e.offline ? 'No internet connection' : e.message); }
+    // subjects: school subject -> this exam's subject (by name, or short code)
+    const smap = {}, unmatchedS = [];
+    se.subject_ids.forEach(id => { const s = subjects.find(x => x.id === id); if (!s) return;
+      const hit = ex.subjects.find(x => norm(x.name) === norm(s.name) || (s.code && norm(x.short) === norm(s.code)) || norm(x.name).startsWith(norm(s.name)) || norm(s.name).startsWith(norm(x.name)));
+      if (hit) smap[id] = hit; else if (marks.some(m => m.subject_id === id)) unmatchedS.push(s.name); });
+    // students: by school-list link, then by name
+    const byName = new Map(ex.students.map(x => [nameKeyR(Core.fullName(x)), x]));
+    const stmap = {}, add = [];
+    studs.forEach(r => { const x = ex.students.find(y => y.regId === r.id) || byName.get(nameKeyR(r.name)); if (x) stmap[r.id] = x; else add.push(r); });
+    const usable = marks.filter(m => smap[m.subject_id]);
+    const forAdd = usable.filter(m => !stmap[m.student_id]).length;
+    plan = { se, usable, smap, stmap, add };
+    const bySub = {}; usable.forEach(m => { const k = smap[m.subject_id].short || smap[m.subject_id].name; bySub[k] = (bySub[k] || 0) + 1; });
+    d.querySelector('#pmOut').innerHTML = `<div class="card sec" style="margin:0"><b>${marks.length}</b> mark(s) in "${esc(se.title)}" that you can see.<br>
+      ${Object.keys(bySub).length ? 'By subject: ' + Object.entries(bySub).map(([k, v]) => esc(k) + ' ' + v).join(' · ') + '<br>' : ''}
+      👤 ${Object.keys(stmap).length} student(s) matched in this exam${add.length ? ` · 🆕 ${add.length} not in this exam (${forAdd} marks)` : ''}
+      ${unmatchedS.length ? `<br><span class="red">Not in this exam's subjects, so skipped: ${esc(unmatchedS.join(', '))}. Add them on the Exam setup page first.</span>` : ''}</div>`;
+    d.querySelector('#pmGo').textContent = usable.length ? 'Put the marks in' : 'Close';
+    if (!usable.length) plan.none = true;
+  };
+  const apply = () => {
+    if (!plan.none) {
+      const P = plan, addOn = d.querySelector('#pmAdd').checked, touched = new Set(); let n = 0;
+      if (addOn) P.add.forEach(r => { const nm = r.name.toUpperCase().split(/\s+/).filter(Boolean);
+        const x = { id: uid(), first: nm[0] || '', middle: nm.length > 2 ? nm.slice(1, -1).join(' ') : '', last: nm.length > 1 ? nm[nm.length - 1] : '', sex: r.sex || '', stream: '', phone: r.parent_phone || '', regId: r.id };
+        ex.students.push(x); P.stmap[r.id] = x; });
+      P.usable.forEach(m => { const x = P.stmap[m.student_id]; if (!x) return; const sub = P.smap[m.subject_id], col = MK()[sub.id] || (MK()[sub.id] = {});
+        if (!x.regId) x.regId = m.student_id;
+        const scaled = m.absent || m.mark == null ? null : Math.round(m.mark * 100 / (P.se.max_mark || 100) * 10) / 10;
+        const e = col[x.id] || {}; if (scaled == null) delete e.ex; else e.ex = scaled;
+        if (e.ca == null && e.ex == null) delete col[x.id]; else col[x.id] = e;
+        touched.add(sub.id); n++; });
+      touchExam(); touched.forEach(touchMarks); render(); toast(`${n} mark(s) brought in from teachers.`);
+    }
+    d.remove();
+  };
+  d.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x || e.target === d) d.remove(); });
+  d.querySelector('#pmE').onchange = () => { plan = null; d.querySelector('#pmGo').textContent = 'Preview'; d.querySelector('#pmOut').innerHTML = ''; };
+  d.querySelector('#pmGo').onclick = go;
+  document.body.append(d);
+}
 /* ================= MARKS ================= */
 VIEWS.marks = {
   html() {
@@ -1536,8 +1609,8 @@ VIEWS.marks = {
     const stF = S.ui.mst || '';
     const rows = r.rows.filter(x => !stF || x.stream === stF);
     const tabs = `<div class="row"><select data-x="mmode"><option value="grid"${mode === 'grid' ? ' selected' : ''}>All subjects (class sheet)</option><option value="one"${mode === 'one' ? ' selected' : ''}>One subject at a time</option></select>
-      ${ex.streams.length ? `<select data-x="mst"><option value="">All streams</option>${ex.streams.map(s => `<option${s.name === stF ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}</div>`;
-    if (!ex.students.length) return `<div class="head"><div><h1>Enter marks</h1></div></div><div class="card empty">Add students first on the <a href="#students">Students</a> page, or <a href="#data">import</a> them with their marks.</div>`;
+      ${ex.streams.length ? `<select data-x="mst"><option value="">All streams</option>${ex.streams.map(s => `<option${s.name === stF ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}${SESS && !S.inspect ? '<button class="btn" data-act="pullMarks">🏫 Pull marks from teachers</button>' : ''}</div>`;
+    if (!ex.students.length) return `<div class="head"><div><h1>Enter marks</h1></div></div><div class="card empty">Add students first on the <a href="#students">Students</a> page, or <a href="#data">import</a> them with their marks.${SESS && !S.inspect ? '<p><button class="btn" data-act="pullMarks">🏫 Pull marks from teachers</button></p>' : ''}</div>`;
     if (mode === 'one') {
       const sid = S.ui.msub && ex.subjects.find(s => s.id === S.ui.msub) ? S.ui.msub : ex.subjects[0]?.id;
       const sb = ex.subjects.find(s => s.id === sid);
@@ -1582,7 +1655,8 @@ VIEWS.marks = {
     let tr = td.parentNode;
     tr = e.shiftKey ? tr.previousElementSibling : tr.nextElementSibling;
     const next = tr && tr.children[idx]?.querySelector('input'); if (next) { next.focus(); next.select(); }
-  }
+  },
+  act(a) { if (a === 'pullMarks') return pullTeacherMarks(); }
 };
 
 /* ================= BEHAVIOUR ================= */

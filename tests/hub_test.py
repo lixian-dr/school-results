@@ -34,6 +34,11 @@ def handler(route, req):
     if p == '/rest/v1/rpc/srs_my_access': return J({'owner': OWNER[0], 'admin_schools': [], 'school': None})
     if p.startswith('/rest/v1/rpc'): return J(None)
     if p == '/rest/v1/members' and 'school_id' in q.get('select', [''])[0]: return J([{'school_id': 'sch'}])
+    if p == '/rest/v1/school_exams': return J([{'id': 'se1', 'title': 'FORM ONE TERMINAL', 'form': 1, 'term': 'I', 'year': 2027, 'max_mark': 50, 'subject_ids': ['gBIO', 'gKIS'], 'status': 'open'}])
+    if p == '/rest/v1/school_subjects': return J([{'id': 'gBIO', 'name': 'Biology', 'code': 'BIO'}, {'id': 'gKIS', 'name': 'Kiswahili', 'code': 'KISW'}])
+    if p == '/rest/v1/school_exam_marks': return J([{'student_id': 'r1', 'subject_id': 'gBIO', 'mark': 40, 'absent': False}, {'student_id': 'r9', 'subject_id': 'gBIO', 'mark': 25, 'absent': False},
+                                                    {'student_id': 'r1', 'subject_id': 'gKIS', 'mark': 30, 'absent': False}])
+    if p == '/rest/v1/school_students' and 'id' in q: return J([{'id': 'r1', 'name': 'ASHA JUMA', 'sex': 'F', 'stream_id': 'sA', 'parent_phone': ''}, {'id': 'r9', 'name': 'Kassim Yusuf', 'sex': 'M', 'stream_id': 'sB', 'parent_phone': ''}])
     if p == '/rest/v1/school_streams': return J([{'id': 'sA', 'form': 1, 'name': 'A'}, {'id': 'sB', 'form': 1, 'name': 'B'}, {'id': 'x2', 'form': 2, 'name': 'A'}])
     if p == '/rest/v1/school_students':
         f = q.get('form', ['eq.1'])[0][3:]
@@ -154,6 +159,15 @@ with sync_playwright() as pw:
     sts = F.evaluate('JSON.parse(localStorage.getItem("srs-v1")).exams.e1.students')
     pp = next((x for x in sts if x['first'] == 'PETER'), {}); aj = next((x for x in sts if x['first'] == 'ASHA'), {})
     ok(len(sts) == n0 + 1 and pp.get('last') == 'PAUL' and pp.get('stream') == 'A' and pp.get('sex') == 'M' and aj.get('stream') == 'A' and aj.get('regId') == 'r1', 'Peter added in stream A; Asha linked and given her stream (%s)' % pp)
+    # 9. pull marks that subject teachers entered in Innovista Shule
+    F.goto(BASE + '/results/#marks'); F.wait_for_timeout(1500)
+    F.click('[data-act=pullMarks]'); F.wait_for_timeout(1000); F.click('#pmGo'); F.wait_for_timeout(1200)
+    out = F.inner_text('#pmOut')
+    ok('3 mark(s)' in out and 'BIO 2' in out and 'KIS 1' in out and '1 not in this exam' in out, 'preview: Biology and Kiswahili matched by name, Kassim new (%s)' % out)
+    F.click('#pmGo'); F.wait_for_timeout(1200)
+    st = F.evaluate('JSON.parse(localStorage.getItem("srs-v1"))')
+    e1 = st['exams']['e1']; aj = next(x for x in e1['students'] if x['first'] == 'ASHA'); ky = next((x for x in e1['students'] if x['first'] == 'KASSIM'), {})
+    ok(st['marks']['e1']['BIO'][aj['id']]['ex'] == 80 and st['marks']['e1']['BIO'][ky.get('id', '-')]['ex'] == 50, 'marks out of 50 scaled to 100 and put in; Kassim added (%s)' % st['marks']['e1']['BIO'].get(aj['id']))
     b.close()
 httpd.shutdown()
 print(('%d OF %d HUB CHECKS FAILED' % (fails, n)) if fails else 'ALL %d HUB CHECKS PASSED' % n)
