@@ -654,6 +654,13 @@ function hubAdopt() {
     a.appendChild(i); a.appendChild(t);
     a.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;min-width:44px;height:44px;padding:0 14px;justify-content:center;border-radius:22px;background:#0e6b55;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.94';
     document.body.appendChild(a);
+    /* and a refresh button beside it: the installed app has no browser Reload either */
+    var r = document.createElement('button'); r.id = 'shule-refresh'; r.type = 'button'; r.textContent = '⟳';
+    r.title = 'Onyesha upya (Refresh)'; r.setAttribute('aria-label', r.title);
+    r.style.cssText = 'position:fixed;bottom:12px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:22px;background:#fff;color:#0e6b55;font:700 22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.94';
+    r.style.left = (12 + a.offsetWidth + 8) + 'px';
+    r.onclick = function () { location.reload(); };
+    document.body.appendChild(r);
   };
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
 })();
