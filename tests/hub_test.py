@@ -33,6 +33,13 @@ def handler(route, req):
     if not uid: return J({'message': 'permission denied'}, 401)
     if p == '/rest/v1/rpc/srs_my_access': return J({'owner': OWNER[0], 'admin_schools': [], 'school': None})
     if p.startswith('/rest/v1/rpc'): return J(None)
+    if p == '/rest/v1/members' and 'school_id' in q.get('select', [''])[0]: return J([{'school_id': 'sch'}])
+    if p == '/rest/v1/school_streams': return J([{'id': 'sA', 'form': 1, 'name': 'A'}, {'id': 'sB', 'form': 1, 'name': 'B'}, {'id': 'x2', 'form': 2, 'name': 'A'}])
+    if p == '/rest/v1/school_students':
+        f = q.get('form', ['eq.1'])[0][3:]
+        rows = [{'id': 'r1', 'name': 'ASHA JUMA', 'sex': 'F', 'parent_phone': '0712000000', 'stream_id': 'sA'}, {'id': 'r2', 'name': 'Zuhura Ally Kassim', 'sex': 'F', 'parent_phone': '0716643637', 'stream_id': 'sB'},
+                {'id': 'r3', 'name': 'Peter Paul', 'sex': 'M', 'parent_phone': '', 'stream_id': 'sA'}] if f == '1' else []
+        return J(rows)
     if p == '/rest/v1/srs_data' and req.method in ('POST', 'PATCH'):
         UPLOADS.append(body); return J([{'rev': 1 if req.method == 'POST' else body.get('rev', 2)}], 201)
     return J([])
@@ -135,6 +142,18 @@ with sync_playwright() as pw:
     st = {x['name']: x['m'] for x in e1.get('students', [])}
     ok(e1.get('title') == 'FORM ONE TERMINAL EXAMINATION RESULTS' and [x['id'] for x in e1['subjects']][:2] == ['BIO', 'CHE'], 'owner: exam and subjects published for STS')
     ok(st.get('ASHA JUMA', {}).get('BIO') == 88 and st.get('CHAUSIKU MUSA', {}).get('CIV') == 18, 'owner: final marks per student and subject (%s)' % list(st.items())[:1])
+    # 8. pull a class from the school's student list (Innovista Shule): matched by name, streams kept
+    F.goto(BASE + '/results/#students'); F.wait_for_timeout(1500)
+    n0 = F.evaluate('JSON.parse(localStorage.getItem("srs-v1")).exams.e1.students.length')
+    F.click('[data-act=regPull]'); F.wait_for_timeout(1000)
+    ok(F.input_value('#rpF') == '1', 'form taken from the exam class (FORM ONE)')
+    F.uncheck('.rpS[value=sB]'); F.click('#rpGo'); F.wait_for_timeout(1000)
+    out = F.inner_text('#rpOut')
+    ok('1 will be added' in out and '1 already here, sex/stream/phone filled' in out, 'preview: Peter new, Asha matched; stream B left out (%s)' % out)
+    F.click('#rpGo'); F.wait_for_timeout(1200)
+    sts = F.evaluate('JSON.parse(localStorage.getItem("srs-v1")).exams.e1.students')
+    pp = next((x for x in sts if x['first'] == 'PETER'), {}); aj = next((x for x in sts if x['first'] == 'ASHA'), {})
+    ok(len(sts) == n0 + 1 and pp.get('last') == 'PAUL' and pp.get('stream') == 'A' and pp.get('sex') == 'M' and aj.get('stream') == 'A' and aj.get('regId') == 'r1', 'Peter added in stream A; Asha linked and given her stream (%s)' % pp)
     b.close()
 httpd.shutdown()
 print(('%d OF %d HUB CHECKS FAILED' % (fails, n)) if fails else 'ALL %d HUB CHECKS PASSED' % n)

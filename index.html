@@ -1414,7 +1414,7 @@ VIEWS.students = {
     const rows = r.rows.filter(x => !q || x.name.toLowerCase().includes(q) || x.examNo.toLowerCase().includes(q));
     const stOpts = sel => '<option value="">—</option>' + ex.streams.map(st => `<option${st.name === sel ? ' selected' : ''}>${esc(st.name)}</option>`).join('');
     return `<div class="head"><div><h1>Students</h1><p>${ex.students.length} registered · ${r.sex.M} boys, ${r.sex.F} girls. Exam numbers follow this order (${esc(S.settings.school.centre || 'centre')}/0001…).</p></div>
-      <div class="row"><input type="search" placeholder="Search name or number" data-x="sq" value="${esc(S.ui.sq || '')}" style="width:220px"><button class="btn" data-act="sortAZ">Sort A–Z</button><button class="btn pri" data-act="add">+ Add student</button></div></div>
+      <div class="row"><input type="search" placeholder="Search name or number" data-x="sq" value="${esc(S.ui.sq || '')}" style="width:220px"><button class="btn" data-act="sortAZ">Sort A–Z</button>${SESS && !S.inspect ? '<button class="btn" data-act="regPull">🏫 Pull from school list</button>' : ''}<button class="btn pri" data-act="add">+ Add student</button></div></div>
       <div class="card sec"><h3>Quick add</h3><p class="small muted" style="margin-top:0">Paste names from Excel or Word — one student per line: <i>FIRST MIDDLE SURNAME</i>, optionally followed by a tab and sex (M/F), stream and phone.</p>
       <textarea id="bulk" rows="3" style="width:100%" placeholder="AISHA ISSA MASIMBILA&#9;F&#9;A&#9;0713..."></textarea><p><button class="btn" data-act="bulk">Add these students</button></p></div>
       <div class="wrapT"><table class="t"><thead><tr><th>Exam no</th><th>First name</th><th>Middle name</th><th>Surname</th><th>Sex</th><th>Stream</th><th>Parent phone</th><th class="n">Subjects</th><th></th></tr></thead><tbody>
@@ -1432,6 +1432,7 @@ VIEWS.students = {
   },
   async act(a, b) {
     const ex = EX();
+    if (a === 'regPull') return pullSchoolList();
     if (a === 'add') { ex.students.push({ id: uid(), first: '', middle: '', last: '', sex: '', stream: '', phone: '' }); S.ui.sq = ''; touchExam(); render(); const ins = $$('tr[data-id] input[data-s=first]'); ins[ins.length - 1]?.focus(); return; }
     if (a === 'sortAZ') { if (!await confirmBox('Sort students alphabetically? Exam numbers will be re-assigned in the new order.', 'Sort A–Z')) return; ex.students.sort((x, y) => Core.fullName(x).localeCompare(Core.fullName(y))); touchExam(); render(); return; }
     if (a === 'del') {
@@ -1456,6 +1457,77 @@ VIEWS.students = {
   }
 };
 
+
+/* ================= PULL A CLASS FROM THE SCHOOL'S STUDENT LIST (Innovista Shule) =================
+   The school's list (form, stream, sex, parent phone) is kept by the admin and class teachers in Innovista Shule.
+   Students already in this exam are matched by name, so pulling again only adds who is missing. */
+const FORM_WORDS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+function examForm(ex) { const m = /(?:FORM|KIDATO)\s*(?:CHA\s*)?([A-Z]+|\d)/i.exec(ex.className || '') || /\b([1-6])\b/.exec(ex.className || ''); if (!m) return 1; const w = m[1].toUpperCase(); return FORM_WORDS[w] || +w || 1; }
+const nameKeyR = v => String(v || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+async function pullSchoolList() {
+  const ex = EX(); let sid, streams;
+  try {
+    const m = await api('/rest/v1/members?select=school_id&active=eq.true&user_id=eq.' + SESS.user.id);
+    if (!m || !m.length) return toast('You are not an approved member of a school yet. Join your school in Innovista Shule.');
+    sid = m[0].school_id; streams = await api('/rest/v1/school_streams?select=id,form,name&school_id=eq.' + sid + '&order=form,name') || [];
+  } catch (e) { return toast(e.offline ? 'No internet connection' : e.message); }
+  const f0 = examForm(ex);
+  const d = document.createElement('div'); d.className = 'dlg';
+  const draw = f => {
+    const st = streams.filter(x => x.form === f);
+    d.innerHTML = `<div class="card" style="max-width:560px;width:100%"><h3 style="margin-top:0">Pull from the school list</h3>
+      <p class="small muted" style="margin-top:0">Adds students from your school's student list (Innovista Shule) to <b>${esc(ex.title || 'this exam')}</b>. Students already here are matched by name and not added twice.</p>
+      <label>Form <select id="rpF">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === f ? ' selected' : ''}>Form ${n}</option>`).join('')}</select></label>
+      <div style="margin:10px 0"><b class="small">Streams</b><div class="row" style="flex-wrap:wrap;gap:12px;margin-top:6px">${st.map(x => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="rpS" value="${esc(x.id)}" checked> ${esc(x.name)}</label>`).join('')}
+        <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="rpS" value="none"${st.length ? '' : ' checked'}> No stream</label></div></div>
+      <div id="rpOut" class="small"></div>
+      <div class="row" style="justify-content:end;margin-top:12px"><button class="btn" data-x="0">Cancel</button><button class="btn pri" id="rpGo">Preview</button></div></div>`;
+    d.querySelector('#rpF').onchange = e => draw(+e.target.value);
+    d.querySelectorAll('.rpS').forEach(c => c.onchange = () => { plan = null; d.querySelector('#rpGo').textContent = 'Preview'; d.querySelector('#rpOut').innerHTML = ''; });
+    d.querySelector('#rpGo').onclick = go;
+  };
+  let plan = null;
+  const go = async () => {
+    if (plan) return apply();
+    const f = +d.querySelector('#rpF').value, picked = [...d.querySelectorAll('.rpS')].filter(c => c.checked).map(c => c.value);
+    if (!picked.length) return toast('Tick at least one stream');
+    let rows; try { rows = await allRegRows(sid, f); } catch (e) { return toast(e.offline ? 'No internet connection' : e.message); }
+    rows = rows.filter(r => picked.includes(r.stream_id || 'none') || (!r.stream_id && picked.includes('none')));
+    const have = new Map(); ex.students.forEach(x => { have.set(nameKeyR(Core.fullName(x)), x); if (x.regId) have.set('id:' + x.regId, x); });
+    const add = [], same = [], upd = [];
+    rows.forEach(r => {
+      const x = have.get('id:' + r.id) || have.get(nameKeyR(r.name));
+      const stName = (streams.find(z => z.id === r.stream_id) || {}).name || '';
+      if (!x) { add.push({ r, stName }); return; }
+      const ch = {}; if (!x.regId) ch.regId = r.id; if (r.sex && x.sex !== r.sex) ch.sex = r.sex; if (stName && x.stream !== stName) ch.stream = stName; if (r.parent_phone && !x.phone) ch.phone = r.parent_phone;
+      Object.keys(ch).length ? upd.push({ x, ch }) : same.push(x);
+    });
+    plan = { add, upd };
+    d.querySelector('#rpOut').innerHTML = `<div class="card sec" style="margin:0"><b>${rows.length}</b> student(s) on the school list for Form ${f} (chosen streams).<br>
+      🆕 <b>${add.length}</b> will be added · ✏️ <b>${upd.length}</b> already here, sex/stream/phone filled from the list · ✔ <b>${same.length}</b> already here</div>`;
+    d.querySelector('#rpGo').textContent = add.length || upd.length ? `Add ${add.length} · update ${upd.length}` : 'Close';
+    if (!add.length && !upd.length) plan = { add: [], upd: [], none: true };
+  };
+  const apply = () => {
+    if (!plan.none) {
+      plan.add.forEach(({ r, stName }) => { const nm = r.name.toUpperCase().split(/\s+/).filter(Boolean);
+        ex.students.push({ id: uid(), first: nm[0] || '', middle: nm.length > 2 ? nm.slice(1, -1).join(' ') : '', last: nm.length > 1 ? nm[nm.length - 1] : '', sex: r.sex || '', stream: stName, phone: r.parent_phone || '', regId: r.id }); });
+      plan.upd.forEach(({ x, ch }) => Object.assign(x, ch));
+      [...new Set(ex.students.map(x => x.stream).filter(Boolean))].forEach(n => { if (!ex.streams.some(st => st.name === n)) ex.streams.push({ name: n, teacher: '' }); });
+      touchExam(); render(); toast(`${plan.add.length} student(s) added, ${plan.upd.length} updated.`);
+    }
+    d.remove();
+  };
+  d.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x || e.target === d) d.remove(); });
+  document.body.append(d); draw(f0);
+}
+async function allRegRows(sid, f) {
+  const out = [];
+  for (let i = 0; ; i += 1000) {
+    const part = await api(`/rest/v1/school_students?select=id,name,sex,parent_phone,stream_id&school_id=eq.${sid}&form=eq.${f}&status=eq.active&order=name`, { headers: { Range: `${i}-${i + 999}` } }) || [];
+    out.push(...part); if (part.length < 1000) return out;
+  }
+}
 /* ================= MARKS ================= */
 VIEWS.marks = {
   html() {
