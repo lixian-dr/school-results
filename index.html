@@ -764,7 +764,10 @@ async function syncNow() {
    app's own rules (Core.compute), so the Hub's "School numbers" never disagree with the results here. */
 function hubSummary() {
   try {
-    const school = (S.settings.school && S.settings.school.name) || '', id = latestExam(), ex = id && S.exams[id];
+    /* the newest exam that has at least one mark entered; an exam that has only been set up doesn't hide the real results */
+    const hasMarks = e => { const m = S.marks[e.id] || {}; return Object.values(m).some(sub => sub && Object.keys(sub).length); };
+    const withMarks = Object.values(S.exams).filter(hasMarks).sort((a, b) => (b.created || 0) - (a.created || 0));
+    const school = (S.settings.school && S.settings.school.name) || '', id = (withMarks[0] && withMarks[0].id) || latestExam(), ex = id && S.exams[id];
     if (!ex) return { at: Date.now(), school, exam: null };
     const r = Core.compute(ex, S.marks[id] || {}, S.settings, S.beh[id] || {}), div = {};
     r.divNames.forEach(d => { div[d] = r.divCount[d].T; });
@@ -1067,7 +1070,8 @@ const isOwner = () => !!(S.access && S.access.owner);
 const isAdmin = () => !!(S.access && (S.access.owner || (S.access.admin_schools || []).length));
 async function loadAccess() {
   if (!SESS) return;
-  try { S.access = await rpc('srs_my_access'); try { localStorage.setItem('srs-access', JSON.stringify(S.access)); } catch (e) { } if (isOwner() && !S.stsSent && hasContent()) { S.stsSent = true; cloudDirty(); } }   /* owner: send the marks for STS once per session */
+  try { S.access = await rpc('srs_my_access'); try { localStorage.setItem('srs-access', JSON.stringify(S.access)); } catch (e) { } if (!S.stsSent && hasContent()) { const h = hubSummary(), k = JSON.stringify(h && { ...h, at: 0 }); let last = ''; try { last = localStorage.getItem('srs-hubkey-' + SESS.user.id) || ''; } catch (e) { }
+    if (isOwner() || k !== last) { S.stsSent = true; try { localStorage.setItem('srs-hubkey-' + SESS.user.id, k); } catch (e) { } cloudDirty(); } } }   /* refresh the hub's summary when it changed (owner: also the marks for STS, once per session) */
   catch (e) { if (!S.access) S.access = jget('srs-access'); }
   renderHeader();
   if (['admin', 'data'].includes(S.view) && !S.inspect) render();

@@ -113,6 +113,14 @@ with sync_playwright() as pw:
     ok(h.get('exam', {}) and h['exam']['title'] == 'FORM ONE TERMINAL EXAMINATION RESULTS' and h['students'] == 3 and h['sat'] == 3, 'summary names the exam and counts 3 students (%s)' % h)
     ok(sum(h.get('div', {}).values()) == 3 and h.get('avg') is not None, 'divisions add up to the students, with an average')
     ok(not any(u['data'].get('stsMarks') for u in UPLOADS if u and u.get('data')), 'not the owner: no marks published for STS')
+    # 6b. a newer exam that is only set up (no marks yet) doesn't hide the exam with results
+    e2 = dict(exam, id='e2', created=2, title='FORM ONE ANNUAL EXAMINATION RESULTS', students=[])
+    del UPLOADS[:]
+    G = page(hub_session()); G.evaluate('v => localStorage.setItem("srs-v1", v)', json.dumps({'settings': {'school': {'name': 'KINZUDI SECONDARY SCHOOL'}}, 'exams': {'e1': exam, 'e2': e2}, 'marks': {'e1': marks}, 'beh': {}, 'cur': 'e2', 'stamps': {}}))
+    G.goto(BASE + '/results/'); G.wait_for_timeout(2500)
+    hs = [u['data'].get('hub') for u in UPLOADS if u and u.get('data')]
+    h = hs[-1] if hs else {}
+    ok(h.get('exam') and h['exam']['id'] == 'e1' and h['students'] == 3, 'summary skips the newer empty exam (%s)' % (h.get('exam') if h else None))
     # 7. the system owner: final marks per exam, subject and student are published for STS's "Pull from Results"
     OWNER[0] = True; del UPLOADS[:]
     F = page(hub_session()); F.evaluate('v => localStorage.setItem("srs-v1", v)', json.dumps({'settings': {'school': {'name': 'KINZUDI SECONDARY SCHOOL'}}, 'exams': {'e1': exam}, 'marks': {'e1': marks}, 'beh': {}, 'cur': 'e1', 'stamps': {}}))
