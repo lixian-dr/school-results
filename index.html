@@ -661,6 +661,8 @@ function hubAdopt() {
     r.style.left = (12 + a.offsetWidth + 8) + 'px';
     r.onclick = function () { location.reload(); };
     document.body.appendChild(r);
+    /* neither button belongs on paper: hidden when printing or saving as PDF */
+    var ps = document.createElement('style'); ps.textContent = '@media print{#shule-home,#shule-refresh{display:none!important}}'; (document.head || document.body).appendChild(ps);
   };
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
 })();
