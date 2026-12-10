@@ -762,18 +762,37 @@ async function syncNow() {
 /* base = the online rev being replaced (null = create the row); false if another device saved first */
 /* Innovista Shule home screen: a small summary of the latest exam sent with every online save, worked out with this
    app's own rules (Core.compute), so the Hub's "School numbers" never disagree with the results here. */
+/* one summary per class for the hub's results table: per class, the newest exam with marks (or the newest exam if none has marks yet) */
+function examSummary(id) {
+  const ex = S.exams[id], mk = S.marks[id] || {};
+  let marked = 0; Object.values(mk).forEach(sub => { if (sub) marked += Object.keys(sub).length; });
+  const out = { id, title: ex.title || '', className: ex.className || '', term: ex.term || '', year: ex.year || '', created: ex.created || 0, marked };
+  if (!marked) return { ...out, students: (ex.students || []).length, sat: 0, div: {}, avg: null, grade: null };
+  const r = Core.compute(ex, mk, S.settings, S.beh[id] || {}), div = {};
+  r.divNames.forEach(d => { div[d] = r.divCount[d].T; });
+  return { ...out, students: r.sex.T, sat: r.satSex.T, div, avg: r.classAvg == null ? null : Math.round(r.classAvg * 10) / 10, grade: r.classGrade ? r.classGrade.g || null : null };
+}
+function classSummaries() {
+  const by = {};
+  Object.values(S.exams).forEach(ex => { const k = String(ex.className || '').trim().toUpperCase() || '?'; (by[k] = by[k] || []).push(ex); });
+  return Object.values(by).map(list => {
+    list.sort((a, b) => (b.created || 0) - (a.created || 0));
+    const pick = list.find(e => Object.values(S.marks[e.id] || {}).some(sub => sub && Object.keys(sub).length)) || list[0];
+    try { return examSummary(pick.id); } catch (e) { return null; }
+  }).filter(Boolean);
+}
 function hubSummary() {
   try {
     /* the newest exam that has at least one mark entered; an exam that has only been set up doesn't hide the real results */
     const hasMarks = e => { const m = S.marks[e.id] || {}; return Object.values(m).some(sub => sub && Object.keys(sub).length); };
     const withMarks = Object.values(S.exams).filter(hasMarks).sort((a, b) => (b.created || 0) - (a.created || 0));
     const school = (S.settings.school && S.settings.school.name) || '', id = (withMarks[0] && withMarks[0].id) || latestExam(), ex = id && S.exams[id];
-    if (!ex) return { at: Date.now(), school, exam: null };
+    if (!ex) return { at: Date.now(), school, exam: null, classes: [] };
     const r = Core.compute(ex, S.marks[id] || {}, S.settings, S.beh[id] || {}), div = {};
     r.divNames.forEach(d => { div[d] = r.divCount[d].T; });
     return { at: Date.now(), school,
       exam: { id, title: ex.title || '', className: ex.className || '', term: ex.term || '', year: ex.year || '' },
-      students: r.sex.T, sat: r.satSex.T, div, avg: r.classAvg == null ? null : Math.round(r.classAvg * 10) / 10, grade: r.classGrade ? r.classGrade.g || null : null };
+      students: r.sex.T, sat: r.satSex.T, div, avg: r.classAvg == null ? null : Math.round(r.classAvg * 10) / 10, grade: r.classGrade ? r.classGrade.g || null : null, classes: classSummaries() };
   } catch (e) { return null; }
 }
 /* For the Subject Teacher System (the system owner's own account only): every exam's final mark per subject and student,
@@ -1075,6 +1094,15 @@ async function loadAccess() {
   catch (e) { if (!S.access) S.access = jget('srs-access'); }
   renderHeader();
   if (['admin', 'data'].includes(S.view) && !S.inspect) render();
+  openFromLink();
+}
+/* the hub's results table links here with ?open=<teacher>&exam=<exam id>: open that exam (another teacher's only if allowed) */
+async function openFromLink() {
+  const q = new URLSearchParams(location.search), uid = q.get('open'), eid = q.get('exam');
+  if (!uid || !eid || !SESS) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (uid !== SESS.user.id) { await openTeacher(uid, q.get('who') || ''); if (!S.inspect) return; }
+  if (S.exams[eid]) { S.cur = eid; S.resKey = ''; location.hash = '#home'; render(); }
 }
 /* ---- viewing / editing another teacher's results ---- */
 const RO_OK = new Set(['pick', 'print', 'printNow', 'xlsx', 'copySms', 'smsCsv', 'xlsxAll', 'exitInspect']);

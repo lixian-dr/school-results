@@ -121,6 +121,11 @@ with sync_playwright() as pw:
     hs = [u['data'].get('hub') for u in UPLOADS if u and u.get('data')]
     h = hs[-1] if hs else {}
     ok(h.get('exam') and h['exam']['id'] == 'e1' and h['students'] == 3, 'summary skips the newer empty exam (%s)' % (h.get('exam') if h else None))
+    cl = h.get('classes') or []
+    ok(len(cl) == 1 and cl[0]['id'] == 'e1' and cl[0]['marked'] == 21 and cl[0]['sat'] == 3, 'one row per class: Form One uses the exam with marks (%s)' % cl)
+    # a link from the hub opens the named exam (own account)
+    G.goto(BASE + '/results/?open=u1&exam=e2#home'); G.wait_for_timeout(2500)
+    ok('open=' not in G.url and 'FORM ONE ANNUAL EXAMINATION RESULTS' in G.inner_text('body'), 'hub link opens that exam and tidies the address (%s)' % G.url)
     # 7. the system owner: final marks per exam, subject and student are published for STS's "Pull from Results"
     OWNER[0] = True; del UPLOADS[:]
     F = page(hub_session()); F.evaluate('v => localStorage.setItem("srs-v1", v)', json.dumps({'settings': {'school': {'name': 'KINZUDI SECONDARY SCHOOL'}}, 'exams': {'e1': exam}, 'marks': {'e1': marks}, 'beh': {}, 'cur': 'e1', 'stamps': {}}))
